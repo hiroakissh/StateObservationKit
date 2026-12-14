@@ -82,7 +82,7 @@ jobs:
         run: ./scripts/release_version.sh match-branch "$REF_NAME"
 
       - name: Run release governance script tests
-        run: make test-release-governance
+        run: make test-release-governance SHELL=/bin/bash .SHELLFLAGS=-c
 
   swiftpm:
     name: SwiftPM Build and Test
