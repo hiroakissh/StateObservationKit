@@ -193,7 +193,7 @@ public final class FormSubmissionScreenModel {
             }
 
             _ = await machine.send(action)
-            let result = await Result<Void, Error>.catching {
+            let result = await Result<Void, Error>.catching { @Sendable [useCase] in
                 try await useCase.submit(draft)
             }
 
