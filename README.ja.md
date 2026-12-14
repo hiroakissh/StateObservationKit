@@ -247,6 +247,7 @@ StateObservationKit は現在、ロードマップとアーキテクチャ文書
 
 ### `TransitionDrivenStateMachine`
 
+- Actor が受け付けた順に、follow-up まで直列実行します。Effect 内で同じ Machine の dispatch 完了を待つと相互待ちになるため、次の Action を返してください。待機中や確定直前にキャンセルを検出すると CancellationError を投げ、確定済みの遷移は維持します。
 - `dispatch(_:)` は状態変化を確定する唯一の公開入口です。
 - 現在の `(state, action)` に一致する遷移がない場合は `TransitionDispatchError.invalidTransition` を投げ、状態は変わりません。
 - 遷移の `effect` は `state` を確定する前に実行されます。
@@ -256,6 +257,7 @@ StateObservationKit は現在、ロードマップとアーキテクチャ文書
 
 ### `ObservationDrivenStateMachine`
 
+- 呼び出し元の Task をキャンセルしても、受付済みの Reducer は実行を続け、send は結果を待ちます。Machine 解放後も処理は続きますが、状態は公開されません。
 - `dispatch(_:)` は即座に戻り、Reducer 実行を非同期にスケジュールします。
 - `send(_:)` は同じ順序付きキューに入力を積み、結果の state が公開されるまで待機します。
 - `canSend(_:)` は公開済み state と pending reducer の有無を見て、UI 向けの保守的な可用性判定を返します。
@@ -475,6 +477,7 @@ TextField(
 ```bash
 swift test
 swift build -Xswiftc -strict-concurrency=complete
+./scripts/test_swift6.sh
 ```
 
 Observation と SwiftUI が利用できる環境では、UI 連携サンプルもパッケージビルドの一部として検証されます。

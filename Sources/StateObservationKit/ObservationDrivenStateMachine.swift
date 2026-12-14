@@ -83,32 +83,28 @@ public final class ObservationDrivenStateMachine<State: Equatable & Sendable, Ac
         let task = Task<State, Never> { [weak self] in
             _ = await previousCommit?.value
 
-            await MainActor.run {
-                self?.emit(
-                    phase: .started,
-                    action: action,
-                    state: self?.state
-                )
-            }
+            self?.emit(
+                phase: .started,
+                action: action,
+                state: self?.state
+            )
 
             let result = await reducerExecutor.run(action: action)
 
-            await MainActor.run {
-                if let self {
-                    if result.accepted {
-                        self.state = result.state
-                    }
-                    self.pendingActionCount -= 1
-                    if self.pendingActionCount == 0 {
-                        self.pendingCommit = nil
-                    }
-                    self.emit(
-                        phase: result.accepted ? .committed : .rejected,
-                        action: action,
-                        state: result.previousState,
-                        nextState: result.accepted ? result.state : nil
-                    )
+            if let self {
+                if result.accepted {
+                    self.state = result.state
                 }
+                self.pendingActionCount -= 1
+                if self.pendingActionCount == 0 {
+                    self.pendingCommit = nil
+                }
+                self.emit(
+                    phase: result.accepted ? .committed : .rejected,
+                    action: action,
+                    state: result.previousState,
+                    nextState: result.accepted ? result.state : nil
+                )
             }
 
             return result.state

@@ -71,6 +71,7 @@ Clean Architecture の解釈を 1 つに固定するつもりはありません�
 
 ### `TransitionDrivenStateMachine`
 
+- Actor が受け付けた順に、follow-up まで直列実行します。Effect 内で同じ Machine の dispatch 完了を待つと相互待ちになるため、次の Action を返してください。待機中や確定直前にキャンセルを検出すると CancellationError を投げ、確定済みの遷移は維持します。
 - 現在の `(state, action)` から遷移を解決し、一致しない場合は `TransitionDispatchError.invalidTransition` を投げます。
 - `effect` は状態確定の前に実行されます。
 - `effect` が失敗した場合、現在の状態は維持されます。
@@ -78,6 +79,7 @@ Clean Architecture の解釈を 1 つに固定するつもりはありません�
 
 ### `ObservationDrivenStateMachine`
 
+- 呼び出し元の Task をキャンセルしても、受付済みの Reducer は実行を続け、send は結果を待ちます。Machine 解放後も処理は続きますが、状態は公開されません。
 - `dispatch(_:)` は入力を受け取ると即座に戻ります。
 - `send(_:)` は同じ順序付き Reducer キュー上で、確定した state を待機します。
 - Reducer 実行は内部で逐次化され、`dispatch(_:)` と `send(_:)` の呼び出し順を保ちます。
