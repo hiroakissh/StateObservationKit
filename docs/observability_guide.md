@@ -19,6 +19,8 @@ committed / rejected
 - `committed`: the reducer accepted the Action and published a next State
 - `rejected`: `canSend` rejected the Action without changing State
 
+If a `traceHandler` dispatches another Action during the `enqueued` notification, the queue still executes the original Action first.
+
 ## Recorder
 
 ```swift

@@ -96,10 +96,11 @@ public final class ObservationTraceRecorder<State: Sendable, Action: Sendable>: 
             return events.first.map { [$0.state] } ?? []
         }
 
-        return [initialState] + events.compactMap { event in
-            guard event.phase == .committed else { return nil }
-            return event.nextState
-        }
+        return [initialState]
+            + events.compactMap { event in
+                guard event.phase == .committed else { return nil }
+                return event.nextState
+            }
     }
 
     public func reset() {

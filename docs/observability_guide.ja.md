@@ -19,6 +19,8 @@ committed / rejected
 - `committed`: Reducerが受理され、次のStateが公開された
 - `rejected`: `canSend` がfalseで、Stateを変更せず完了した
 
+`traceHandler` が `enqueued` の通知中に別の Action を送った場合も、先に受け付けた Action から実行します。
+
 ## Recorder
 
 ```swift

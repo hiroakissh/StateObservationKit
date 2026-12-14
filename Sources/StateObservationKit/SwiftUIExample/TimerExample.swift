@@ -34,7 +34,7 @@ public enum TimerExample {
         case (.running, .reset), (.paused, .reset), (.completed, .reset):
             return true
         case (.idle, _), (.paused, .start), (.paused, .pause), (.paused, .tick),
-             (.running, .start), (.running, .resume), (.completed, _):
+            (.running, .start), (.running, .resume), (.completed, _):
             return false
         }
     }

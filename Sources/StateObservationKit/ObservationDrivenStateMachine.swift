@@ -14,12 +14,16 @@ public final class ObservationDrivenStateMachine<State: Equatable & Sendable, Ac
     public private(set) var pendingActionCount = 0
     public private(set) var lastAction: Action?
     public private(set) var lastTracePhase: ObservationTracePhase?
-#if canImport(Observation)
+    #if canImport(Observation)
     @ObservationIgnored
-#endif
+    #endif
     private let reducerExecutor: ReducerExecutor<State, Action>
     private let availability: @Sendable (State, Action) -> Bool
-    private var pendingCommit: Task<Void, Never>?
+    #if canImport(Observation)
+    @ObservationIgnored private var pendingCommit: Task<State, Never>?
+    #else
+    private var pendingCommit: Task<State, Never>?
+    #endif
     private let traceRecorder: ObservationTraceRecorder<State, Action>?
     private let logger: ObservationTraceLogger?
     private let traceHandler: (@MainActor @Sendable (ObservationTraceEvent<State, Action>) -> Void)?
@@ -75,11 +79,6 @@ public final class ObservationDrivenStateMachine<State: Equatable & Sendable, Ac
         let previousCommit = pendingCommit
         let reducerExecutor = self.reducerExecutor
         pendingActionCount += 1
-        emit(
-            phase: .enqueued,
-            action: action,
-            state: state
-        )
 
         let task = Task<State, Never> { [weak self] in
             _ = await previousCommit?.value
@@ -100,6 +99,9 @@ public final class ObservationDrivenStateMachine<State: Equatable & Sendable, Ac
                         self.state = result.state
                     }
                     self.pendingActionCount -= 1
+                    if self.pendingActionCount == 0 {
+                        self.pendingCommit = nil
+                    }
                     self.emit(
                         phase: result.accepted ? .committed : .rejected,
                         action: action,
@@ -112,9 +114,9 @@ public final class ObservationDrivenStateMachine<State: Equatable & Sendable, Ac
             return result.state
         }
 
-        pendingCommit = Task {
-            _ = await task.value
-        }
+        pendingCommit = task
+        // A trace handler may dispatch another action synchronously.
+        emit(phase: .enqueued, action: action, state: state)
 
         return task
     }

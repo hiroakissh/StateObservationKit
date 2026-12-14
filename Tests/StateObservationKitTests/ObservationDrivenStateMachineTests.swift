@@ -174,6 +174,32 @@ final class ObservationDrivenStateMachineTests: XCTestCase {
     }
 
     @MainActor
+    func testTraceHandlerDispatchPreservesQueueOrder() async {
+        let recorder = ObservationTraceRecorder<[String], String>()
+        let reference = TraceMachineReference()
+        let machine = ObservationDrivenStateMachine(
+            initial: [String](),
+            reducer: { state, action in state.append(action) },
+            traceRecorder: recorder,
+            traceHandler: { event in
+                if event.phase == .enqueued && event.action == "first" {
+                    reference.machine?.dispatch("second")
+                }
+            }
+        )
+        reference.machine = machine
+
+        machine.dispatch("first")
+        let finalState = await machine.send("third")
+
+        XCTAssertEqual(finalState, ["first", "second", "third"])
+        let events = recorder.snapshot
+        for phase in [ObservationTracePhase.enqueued, .started, .committed] {
+            XCTAssertEqual(events.filter { $0.phase == phase }.map(\.action), ["first", "second", "third"])
+        }
+    }
+
+    @MainActor
     func testObservationTraceRecordsRejectedActionWithoutStateCommit() async {
         let recorder = ObservationTraceRecorder<String, String>()
         let machine = ObservationDrivenStateMachine(
@@ -197,7 +223,7 @@ final class ObservationDrivenStateMachineTests: XCTestCase {
         XCTAssertEqual(recorder.stateSequence, ["idle"])
     }
 
-#if canImport(SwiftUI)
+    #if canImport(SwiftUI)
     @MainActor
     func testBindingDispatchesActionAndProjectionDerivesViewState() async {
         let mock: ObservationDrivenStateMachineMock<DraftState, DraftAction> = ObservationDrivenStateMachineMock(
@@ -239,9 +265,9 @@ final class ObservationDrivenStateMachineTests: XCTestCase {
             [DraftAction.titleChanged("Ship Q3"), .saveTapped]
         )
     }
-#endif
+    #endif
 
-#if canImport(SwiftUI) && canImport(Observation)
+    #if canImport(SwiftUI) && canImport(Observation)
     @MainActor
     func testPlayerScreenModelCanUseMockThroughProtocolBoundary() {
         let machine = ObservationDrivenStateMachineMock<PlayerState, PlayerAction>(
@@ -249,11 +275,11 @@ final class ObservationDrivenStateMachineTests: XCTestCase {
             canSend: { state, action in
                 switch (state, action) {
                 case (.idle, .play),
-                     (.playing, .pause),
-                     (.playing, .stop),
-                     (.paused, .resume),
-                     (.paused, .stop),
-                     (.stopped, .play):
+                    (.playing, .pause),
+                    (.playing, .stop),
+                    (.paused, .resume),
+                    (.paused, .stop),
+                    (.stopped, .play):
                     return true
                 default:
                     return false
@@ -349,7 +375,12 @@ final class ObservationDrivenStateMachineTests: XCTestCase {
             ]
         )
     }
-#endif
+    #endif
+}
+
+@MainActor
+private final class TraceMachineReference {
+    weak var machine: ObservationDrivenStateMachine<[String], String>?
 }
 
 private enum SampleAsyncResultError: Error {
