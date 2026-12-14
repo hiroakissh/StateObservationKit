@@ -1,7 +1,8 @@
 SHELL := /bin/zsh
 .SHELLFLAGS := -l -c
 
-XCODE_SCHEME ?= StateObservationKit
+# The package scheme includes tests when the library and Timer executable are both products.
+XCODE_SCHEME ?= StateObservationKit-Package
 XCODE_DESTINATION_ARCH ?= $(shell uname -m)
 XCODE_DESTINATION ?= platform=macOS,arch=$(XCODE_DESTINATION_ARCH)
 
