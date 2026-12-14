@@ -12,12 +12,16 @@ import Observation
 public final class ObservationDrivenStateMachine<State: Equatable & Sendable, Action: Sendable>: ObservationStateMachineType {
     public private(set) var state: State
     private var pendingActionCount = 0
-#if canImport(Observation)
+    #if canImport(Observation)
     @ObservationIgnored
-#endif
+    #endif
     private let reducerExecutor: ReducerExecutor<State, Action>
     private let availability: @Sendable (State, Action) -> Bool
-    private var pendingCommit: Task<Void, Never>?
+    #if canImport(Observation)
+    @ObservationIgnored private var pendingCommit: Task<State, Never>?
+    #else
+    private var pendingCommit: Task<State, Never>?
+    #endif
 
     public init(
         initial: State,
@@ -59,20 +63,17 @@ public final class ObservationDrivenStateMachine<State: Equatable & Sendable, Ac
 
             let newState = await reducerExecutor.run(action: action)
 
-            await MainActor.run {
-                self?.state = newState
-                if let self {
-                    self.pendingActionCount -= 1
+            if let self {
+                self.state = newState
+                self.pendingActionCount -= 1
+                if self.pendingActionCount == 0 {
+                    self.pendingCommit = nil
                 }
             }
-
             return newState
         }
 
-        pendingCommit = Task {
-            _ = await task.value
-        }
-
+        pendingCommit = task
         return task
     }
 }

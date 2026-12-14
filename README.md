@@ -235,6 +235,7 @@ If the roadmap and current implementation differ, treat that gap as an active mi
 
 ### `TransitionDrivenStateMachine`
 
+- Dispatches run in actor admission order through the last follow-up. Return the next Action from an effect. Awaiting dispatch on the same machine inside its effect deadlocks. Cancellation detected while waiting or before commit throws CancellationError and preserves earlier commits.
 - `dispatch(_:)` is the only public entry point for committing state changes.
 - If the current `(state, action)` pair does not match a transition, the machine throws `TransitionDispatchError.invalidTransition` and leaves state unchanged.
 - The machine runs a transition's `effect` before committing `state`.
@@ -244,6 +245,7 @@ If the roadmap and current implementation differ, treat that gap as an active mi
 
 ### `ObservationDrivenStateMachine`
 
+- Cancelling the caller leaves queued work intact and send still waits for its result. Work continues after machine deallocation without publishing state.
 - `dispatch(_:)` returns immediately and schedules reducer execution asynchronously.
 - `send(_:)` enqueues work on the same ordered queue and returns after the resulting state has been published.
 - `canSend(_:)` returns a conservative UI-facing availability check based on the published state and whether reducer work is still pending.
@@ -457,6 +459,7 @@ See [ROADMAP.md](ROADMAP.md) for the detailed plan and guiding principles.
 ```bash
 swift test
 swift build -Xswiftc -strict-concurrency=complete
+./scripts/test_swift6.sh
 ```
 
 Where Observation and SwiftUI are available, the sample UI integration is also validated as part of the package build.

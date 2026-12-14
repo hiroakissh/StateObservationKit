@@ -71,6 +71,7 @@ Both machine styles can share the same domain model. The package is intended to 
 
 ### `TransitionDrivenStateMachine`
 
+- Dispatches run in actor admission order through the last follow-up. Return the next Action from an effect. Awaiting dispatch on the same machine inside its effect deadlocks. Cancellation detected while waiting or before commit throws CancellationError and preserves earlier commits.
 - Resolves a transition from the current `(state, action)` pair or throws `TransitionDispatchError.invalidTransition`.
 - Runs `effect` before committing state.
 - Preserves the current state when `effect` fails.
@@ -78,6 +79,7 @@ Both machine styles can share the same domain model. The package is intended to 
 
 ### `ObservationDrivenStateMachine`
 
+- Cancelling the caller leaves queued work intact and send still waits for its result. Work continues after machine deallocation without publishing state.
 - Accepts input through `dispatch(_:)` and returns immediately.
 - `send(_:)` waits for the committed state on the same ordered reducer queue.
 - Serializes reducer execution internally so `dispatch(_:)` and `send(_:)` preserve call order.

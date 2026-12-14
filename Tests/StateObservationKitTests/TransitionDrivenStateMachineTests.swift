@@ -188,15 +188,17 @@ final class TransitionDrivenStateMachineTests: XCTestCase {
             XCTFail("Unexpected error: \(error)")
         }
 
-        XCTAssertEqual(recorder.snapshot, [
-            TransitionRecord(
-                action: .start,
-                transition: .idle_start,
-                fromState: .idle,
-                toState: .loading,
-                followUpAction: .finish
-            )
-        ])
+        XCTAssertEqual(
+            recorder.snapshot,
+            [
+                TransitionRecord(
+                    action: .start,
+                    transition: .idle_start,
+                    fromState: .idle,
+                    toState: .loading,
+                    followUpAction: .finish
+                )
+            ])
         XCTAssertEqual(recorder.stateSequence, [.idle, .loading])
     }
 

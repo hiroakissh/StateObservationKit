@@ -28,7 +28,10 @@ jobs:
           xcodebuild -version
 
       - name: Run SwiftPM validation
-        run: make test-spm
+        run: ./scripts/validate.sh
+
+      - name: Test Swift 6 language mode
+        run: ./scripts/test_swift6.sh
 
   xcode:
     name: Xcode Build and Test
