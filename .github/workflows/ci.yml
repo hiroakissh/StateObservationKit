@@ -31,7 +31,7 @@ jobs:
         run: ./scripts/validate.sh
 
       - name: Test Swift 6 language mode
-        run: swift test -Xswiftc -swift-version -Xswiftc 6 -Xswiftc -strict-concurrency=complete
+        run: ./scripts/test_swift6.sh
 
   xcode:
     name: Xcode Build and Test
