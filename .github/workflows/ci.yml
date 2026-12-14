@@ -23,6 +23,10 @@ jobs:
   release-governance:
     name: Release Governance
     runs-on: ubuntu-latest
+    env:
+      HEAD_REF: ${{ github.head_ref }}
+      BASE_REF: ${{ github.base_ref }}
+      REF_NAME: ${{ github.ref_name }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -33,23 +37,19 @@ jobs:
         id: release-context
         shell: bash
         run: |
-          head_ref="${{ github.head_ref }}"
-          base_ref="${{ github.base_ref }}"
-          ref_name="${{ github.ref_name }}"
-
-          if [[ -n "$head_ref" ]] && ./scripts/release_version.sh is-release-branch "$head_ref" >/dev/null 2>&1; then
+          if [[ -n "$HEAD_REF" ]] && ./scripts/release_version.sh is-release-branch "$HEAD_REF" >/dev/null 2>&1; then
             echo "head_release=true" >> "$GITHUB_OUTPUT"
           else
             echo "head_release=false" >> "$GITHUB_OUTPUT"
           fi
 
-          if [[ -n "$base_ref" ]] && ./scripts/release_version.sh is-release-branch "$base_ref" >/dev/null 2>&1; then
+          if [[ -n "$BASE_REF" ]] && ./scripts/release_version.sh is-release-branch "$BASE_REF" >/dev/null 2>&1; then
             echo "base_release=true" >> "$GITHUB_OUTPUT"
           else
             echo "base_release=false" >> "$GITHUB_OUTPUT"
           fi
 
-          if [[ -n "$ref_name" ]] && ./scripts/release_version.sh is-release-branch "$ref_name" >/dev/null 2>&1; then
+          if [[ -n "$REF_NAME" ]] && ./scripts/release_version.sh is-release-branch "$REF_NAME" >/dev/null 2>&1; then
             echo "push_release=true" >> "$GITHUB_OUTPUT"
           else
             echo "push_release=false" >> "$GITHUB_OUTPUT"
@@ -60,23 +60,26 @@ jobs:
 
       - name: Require develop as the main release source
         if: github.event_name == 'pull_request' && github.base_ref == 'main'
+        env:
+          HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
+          BASE_REPOSITORY: ${{ github.repository }}
         run: |
-          if [[ "${{ github.head_ref }}" != "develop" ]]; then
-            echo "::error::Pull requests into main must come from develop."
+          if [[ "$HEAD_REPOSITORY" != "$BASE_REPOSITORY" || "$HEAD_REF" != "develop" ]]; then
+            echo "::error::Pull requests into main must come from this repository's develop branch."
             exit 1
           fi
 
       - name: Validate release branch version alignment
         if: github.event_name == 'pull_request' && steps.release-context.outputs.head_release == 'true'
-        run: ./scripts/release_version.sh match-branch "${{ github.head_ref }}"
+        run: ./scripts/release_version.sh match-branch "$HEAD_REF"
 
       - name: Validate target release branch version alignment before merge
         if: github.event_name == 'pull_request' && steps.release-context.outputs.base_release == 'true'
-        run: ./scripts/release_version.sh match-branch "${{ github.base_ref }}"
+        run: ./scripts/release_version.sh match-branch "$BASE_REF"
 
       - name: Validate release branch version alignment on push
         if: github.event_name == 'push' && steps.release-context.outputs.push_release == 'true'
-        run: ./scripts/release_version.sh match-branch "${{ github.ref_name }}"
+        run: ./scripts/release_version.sh match-branch "$REF_NAME"
 
       - name: Run release governance script tests
         run: make test-release-governance
