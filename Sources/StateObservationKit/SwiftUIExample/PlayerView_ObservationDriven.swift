@@ -63,11 +63,12 @@ final class PlayerScreenModel {
     // forwards accepted input to the machine, and then handles side-effect results.
     func send(_ action: PlayerAction) {
         guard canSend(action),
-              let operation = Self.operation(
-                  for: state,
-                  action: action,
-                  playerUseCase: playerUseCase
-              ) else {
+            let operation = Self.operation(
+                for: state,
+                action: action,
+                playerUseCase: playerUseCase
+            )
+        else {
             return
         }
 
@@ -89,11 +90,11 @@ final class PlayerScreenModel {
     ) -> Bool {
         switch (state, action) {
         case (.idle, .play),
-             (.playing, .pause),
-             (.playing, .stop),
-             (.paused, .resume),
-             (.paused, .stop),
-             (.stopped, .play):
+            (.playing, .pause),
+            (.playing, .stop),
+            (.paused, .resume),
+            (.paused, .stop),
+            (.stopped, .play):
             return true
         default:
             return false

@@ -135,7 +135,7 @@ final class ObservationDrivenStateMachineTests: XCTestCase {
         XCTAssertEqual(machine.state, ["first", "second"])
     }
 
-#if canImport(SwiftUI)
+    #if canImport(SwiftUI)
     @MainActor
     func testBindingDispatchesActionAndProjectionDerivesViewState() async {
         let mock: ObservationDrivenStateMachineMock<DraftState, DraftAction> = ObservationDrivenStateMachineMock(
@@ -177,9 +177,9 @@ final class ObservationDrivenStateMachineTests: XCTestCase {
             [DraftAction.titleChanged("Ship Q3"), .saveTapped]
         )
     }
-#endif
+    #endif
 
-#if canImport(SwiftUI) && canImport(Observation)
+    #if canImport(SwiftUI) && canImport(Observation)
     @MainActor
     func testPlayerScreenModelCanUseMockThroughProtocolBoundary() {
         let machine = ObservationDrivenStateMachineMock<PlayerState, PlayerAction>(
@@ -187,11 +187,11 @@ final class ObservationDrivenStateMachineTests: XCTestCase {
             canSend: { state, action in
                 switch (state, action) {
                 case (.idle, .play),
-                     (.playing, .pause),
-                     (.playing, .stop),
-                     (.paused, .resume),
-                     (.paused, .stop),
-                     (.stopped, .play):
+                    (.playing, .pause),
+                    (.playing, .stop),
+                    (.paused, .resume),
+                    (.paused, .stop),
+                    (.stopped, .play):
                     return true
                 default:
                     return false
@@ -223,7 +223,7 @@ final class ObservationDrivenStateMachineTests: XCTestCase {
         XCTAssertTrue(model.canSend(.pause))
         XCTAssertEqual(machine.receivedActions, [.play])
     }
-#endif
+    #endif
 }
 
 private enum SampleAsyncResultError: Error {
