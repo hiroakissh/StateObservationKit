@@ -268,6 +268,8 @@ StateObservationKit は現在、ロードマップとアーキテクチャ文書
 ## 例: 明示的な遷移
 
 ```swift
+import StateObservationKit
+
 enum PlayerState: StateType {
     case idle
     case playing
@@ -375,6 +377,8 @@ print(committedState) // playing
 Observation 対応プラットフォームでは、SwiftUI から自然に利用できます。
 
 ```swift
+import SwiftUI
+
 struct PlayerView: View {
     @Bindable var machine: ObservationDrivenStateMachine<PlayerState, PlayerAction>
 
@@ -412,12 +416,7 @@ struct PlayerControls {
 
 入力値を Action に変換したい場合は、SwiftUI 利用時に `binding(_:send:)` が使えます。
 
-```swift
-TextField(
-    "Title",
-    text: machine.binding(\.draftTitle, send: EditorAction.titleChanged)
-)
-```
+フォーム入力を Action に変換する例は、[利用ガイドの Binding サンプル](docs/usage.md#5-値編集を-action-に変換する)を参照してください。
 
 上のコードは最小例として View から Machine を直接扱っています。パッケージ同梱の sample では、SwiftUI からの入力はまず ScreenModel 風の `send(_:)` に集約し、その内部で必要なときだけ `dispatch(_:)` を呼ぶ形にしています。副作用、`Result` の処理、follow-up action を View に漏らしたくない場合はこの構成を推奨します。
 

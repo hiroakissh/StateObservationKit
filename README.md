@@ -268,6 +268,8 @@ If the roadmap and current implementation differ, treat that gap as an active mi
 ## Example: Explicit Transitions
 
 ```swift
+import StateObservationKit
+
 enum PlayerState: StateType {
     case idle
     case playing
@@ -375,6 +377,8 @@ print(committedState) // playing
 On platforms that support Observation, the machine can be used naturally from SwiftUI:
 
 ```swift
+import SwiftUI
+
 struct PlayerView: View {
     @Bindable var machine: ObservationDrivenStateMachine<PlayerState, PlayerAction>
 
@@ -412,12 +416,7 @@ struct PlayerControls {
 
 When a control needs a `Binding`, use `binding(_:send:)` to map value changes back into actions.
 
-```swift
-TextField(
-    "Title",
-    text: machine.binding(\.draftTitle, send: EditorAction.titleChanged)
-)
-```
+See the [Binding example](docs/usage.md#5-値編集を-action-に変換する) for mapping form input to an Action.
 
 The snippet above is the smallest possible example, so the View talks to the machine directly. In the package sample, SwiftUI input goes through a ScreenModel-style `send(_:)` method first, and that wrapper decides when to call `dispatch(_:)`. Use that shape when side effects, `Result` handling, or follow-up actions should stay out of the View.
 
