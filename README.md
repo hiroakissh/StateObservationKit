@@ -459,6 +459,7 @@ See [ROADMAP.md](ROADMAP.md) for the detailed plan and guiding principles.
 ```bash
 swift test
 swift build -Xswiftc -strict-concurrency=complete
+./scripts/test_swift6.sh
 ```
 
 Where Observation and SwiftUI are available, the sample UI integration is also validated as part of the package build.

@@ -53,8 +53,12 @@ final class ObservationDrivenStateMachineTests: XCTestCase {
         }
     }
 
-    @MainActor
     func testSendWaitsForCommittedState() async {
+        await Self.checkSendWaitsForCommittedState()
+    }
+
+    @MainActor
+    private static func checkSendWaitsForCommittedState() async {
         let machine = ObservationDrivenStateMachine(initial: "idle") { state, action in
             if action == "start" { state = "running" }
         }
@@ -65,8 +69,12 @@ final class ObservationDrivenStateMachineTests: XCTestCase {
         XCTAssertEqual(machine.state, "running")
     }
 
-    @MainActor
     func testCanSendReturnsFalseWhilePendingAndGuardsQueuedActions() async {
+        await Self.checkCanSendReturnsFalseWhilePendingAndGuardsQueuedActions()
+    }
+
+    @MainActor
+    private static func checkCanSendReturnsFalseWhilePendingAndGuardsQueuedActions() async {
         let machine: ObservationDrivenStateMachine<AvailabilityState, AvailabilityAction> = ObservationDrivenStateMachine(
             initial: AvailabilityState(phase: .idle, acceptedStarts: 0),
             canSend: { state, action in
@@ -99,8 +107,12 @@ final class ObservationDrivenStateMachineTests: XCTestCase {
         XCTAssertFalse(machine.canSend(.start))
     }
 
+    func testMockRecordsActionsAndRespectsAvailability() async {
+        await Self.checkMockRecordsActionsAndRespectsAvailability()
+    }
+
     @MainActor
-    func testMockRecordsActionsAndRespectsAvailability() {
+    private static func checkMockRecordsActionsAndRespectsAvailability() {
         let mock: ObservationDrivenStateMachineMock<String, String> = ObservationDrivenStateMachineMock(
             initial: "idle",
             canSend: { state, action in
@@ -122,8 +134,12 @@ final class ObservationDrivenStateMachineTests: XCTestCase {
         XCTAssertEqual(mock.receivedActions, ["start", "start"])
     }
 
-    @MainActor
     func testDispatchAndSendShareTheSameOrderedQueue() async {
+        await Self.checkDispatchAndSendShareTheSameOrderedQueue()
+    }
+
+    @MainActor
+    private static func checkDispatchAndSendShareTheSameOrderedQueue() async {
         let machine = ObservationDrivenStateMachine(initial: [String]()) { state, action in
             state.append(action)
         }
@@ -136,8 +152,12 @@ final class ObservationDrivenStateMachineTests: XCTestCase {
     }
 
     #if canImport(SwiftUI)
-    @MainActor
     func testBindingDispatchesActionAndProjectionDerivesViewState() async {
+        await Self.checkBindingDispatchesActionAndProjectionDerivesViewState()
+    }
+
+    @MainActor
+    private static func checkBindingDispatchesActionAndProjectionDerivesViewState() async {
         let mock: ObservationDrivenStateMachineMock<DraftState, DraftAction> = ObservationDrivenStateMachineMock(
             initial: DraftState(title: "", isSaving: false),
             canSend: { state, action in
@@ -180,8 +200,12 @@ final class ObservationDrivenStateMachineTests: XCTestCase {
     #endif
 
     #if canImport(SwiftUI) && canImport(Observation)
+    func testPlayerScreenModelCanUseMockThroughProtocolBoundary() async {
+        await Self.checkPlayerScreenModelCanUseMockThroughProtocolBoundary()
+    }
+
     @MainActor
-    func testPlayerScreenModelCanUseMockThroughProtocolBoundary() {
+    private static func checkPlayerScreenModelCanUseMockThroughProtocolBoundary() {
         let machine = ObservationDrivenStateMachineMock<PlayerState, PlayerAction>(
             initial: .idle,
             canSend: { state, action in

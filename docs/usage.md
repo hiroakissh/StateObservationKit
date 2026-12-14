@@ -157,6 +157,7 @@ final class TaskScreenModel {
 
 - `ObservationDrivenStateMachine.dispatch(_:)` は Machine の低レベル API で、入力を fire-and-forget に積む primitive です。
 - `ObservationDrivenStateMachine.send(_:)` は同じ順序付きキューを await し、state 確定後に戻ります。
+- 受付済みの処理は呼び出し元のキャンセル後も続きます。同じ Machine の Reducer 内で `send(_:)` の完了を待つと相互待ちになります。
 - ScreenModel の `send(_:)` は UI の入口で、入力の受理判定、UseCase 起動、`Result` から follow-up action への変換をまとめます。
 - SwiftUI View からは ScreenModel の `send(_:)` を呼び、内部で必要なタイミングだけ `dispatch(_:)` / `send(_:)` を使うと、View に orchestration が漏れません。
 

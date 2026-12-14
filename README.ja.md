@@ -459,6 +459,7 @@ TextField(
 ```bash
 swift test
 swift build -Xswiftc -strict-concurrency=complete
+./scripts/test_swift6.sh
 ```
 
 Observation と SwiftUI が利用できる環境では、UI 連携サンプルもパッケージビルドの一部として検証されます。

@@ -59,7 +59,6 @@ private enum Step: TransitionType {
     }
 }
 
-@MainActor
 final class DispatchConcurrencyTests: XCTestCase {
     func testInterruptWaitsForFollowUp() async throws {
         let gate = Gate()
@@ -95,6 +94,27 @@ final class DispatchConcurrencyTests: XCTestCase {
         try await machine.dispatch(.stop)
     }
 
+    func testCancellationBetweenCommitsPreservesFirstTransition() async throws {
+        let recorder = TransitionRecorder<Step>()
+        let machine = TransitionDrivenStateMachine<Step>(
+            initial: .idle,
+            hook: { state in
+                if state == .running {
+                    withUnsafeCurrentTask { $0?.cancel() }
+                }
+            },
+            transitionRecorder: recorder
+        )
+        let task = Task { try await machine.dispatch(.start) }
+        do {
+            try await task.value
+            XCTFail("Follow-up ignored cancellation")
+        } catch is CancellationError {}
+        XCTAssertEqual(recorder.transitions, [.start])
+        try await machine.dispatch(.finish)
+        XCTAssertEqual(recorder.stateSequence, [.idle, .running, .done])
+    }
+
     func testCancelledWaiterDoesNotBlockSuccessor() async throws {
         let gate = Gate()
         let machine = TransitionDrivenStateMachine<Step>(initial: .idle)
@@ -117,6 +137,11 @@ final class DispatchConcurrencyTests: XCTestCase {
     }
 
     func testObservationCancellationPreservesAcceptedWork() async {
+        await Self.checkObservationCancellationPreservesAcceptedWork()
+    }
+
+    @MainActor
+    private static func checkObservationCancellationPreservesAcceptedWork() async {
         let gate = Gate()
         let machine = ObservationDrivenStateMachine<String, String>(initial: "") { state, action in
             if action == "a" { await gate.pause() }
@@ -137,6 +162,11 @@ final class DispatchConcurrencyTests: XCTestCase {
     }
 
     func testDispatchDoesNotRetainObservationMachine() async {
+        await Self.checkDispatchDoesNotRetainObservationMachine()
+    }
+
+    @MainActor
+    private static func checkDispatchDoesNotRetainObservationMachine() async {
         let gate = Gate()
         let finished = AsyncStream<Void>.makeStream()
         var machine: ObservationDrivenStateMachine<Int, Int>? = ObservationDrivenStateMachine(initial: 0) { state, action in
@@ -144,11 +174,11 @@ final class DispatchConcurrencyTests: XCTestCase {
             state += action
             finished.continuation.finish()
         }
-        weak var reference = machine
+        let reference = { [weak machine] in machine }
         machine?.dispatch(1)
         await gate.waitForEntry()
         machine = nil
-        XCTAssertNil(reference)
+        XCTAssertNil(reference())
         gate.open()
         for await _ in finished.stream {}
     }
