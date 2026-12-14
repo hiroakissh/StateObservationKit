@@ -6,6 +6,10 @@ StateObservationKit を使って状態駆動アプリを構築するための基
 ## 1. 状態と Action を定義する
 
 ```swift
+import Foundation
+import Observation
+import StateObservationKit
+
 enum TaskState: StateType {
     case idle
     case editing
@@ -103,13 +107,11 @@ final class TaskScreenModel {
             machine.dispatch(.save(title))
 
             Task {
-                let result = await Result<Void, Error>.catching {
+                let result = await Result<Void, Error>.catching { @Sendable [useCase] in
                     try await useCase.saveTask(title)
                 }
 
-                await MainActor.run {
-                    machine.dispatch(Self.followUpAction(for: result))
-                }
+                machine.dispatch(Self.followUpAction(for: result))
             }
 
         case .finish, .fail:
@@ -176,15 +178,23 @@ final class TaskScreenModel {
 ## 3. UseCase で副作用を扱う
 
 ```swift
-actor TaskUseCase {
-    private let repository: TaskRepository
+struct TaskItem: Sendable {
+    let title: String
+}
 
-    init(repository: TaskRepository) {
+protocol TaskRepository: Sendable {
+    func save(_ item: TaskItem) async throws
+}
+
+actor TaskUseCase {
+    private let repository: any TaskRepository
+
+    init(repository: any TaskRepository) {
         self.repository = repository
     }
 
     func saveTask(_ title: String) async throws {
-        try await repository.save(Task(title: title))
+        try await repository.save(TaskItem(title: title))
     }
 }
 ```
@@ -195,6 +205,8 @@ actor TaskUseCase {
 ## 4. View で状態を監視し Action を送出する
 
 ```swift
+import SwiftUI
+
 struct TaskView: View {
     @State private var model: TaskScreenModel
     @State private var newTitle = ""
@@ -275,6 +287,7 @@ struct TaskViewProjection {
 - ボタン操作などのユーザー入力は `TaskScreenModel.send(_:)` に集約し、View から reducer や repository へ直接触れない形を保ちます。
 
 ```swift
+// TaskRepositoryImpl はアプリ側で用意した TaskRepository 準拠の型です。
 let model = TaskScreenModel(useCase: .init(repository: TaskRepositoryImpl()))
 TaskView(
     model: model

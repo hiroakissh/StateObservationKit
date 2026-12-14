@@ -18,8 +18,8 @@
 ## 関連変更と Issue（2026-12-14 時点）
 
 - #28（61fdf68）はリリースブランチ、VERSION、タグと検証の自動化。候補とは自動マージ可能な差分だが、CI の起動条件が変わる。VERSION は 0.3.1。今回は取り込まない。
-- #29（e947840）はフォーム、Timer、Observation の追跡とログを追加する Draft。#28 との間にテキスト競合なし。候補とは Package.swift、ObservationDrivenStateMachine.swift、ObservationDrivenStateMachineTests.swift が競合する。統合時は単一 Task での公開と trace 通知の順を再検証し、Swift 6 検証用コピーに Examples も含める。
-- #6 は未完了の親 Issue。#7、#9 は用語と文書優先順位、#10、#11 は Player の依存注入と ScreenModel、#12 は日英 README と usage、#15 は protocol と mock の実装・説明がある。これらは open で、全コード例の独立ビルドや受入条件の全件確認は未実施。
+- #29（e947840）はフォーム、Timer、Observation の追跡とログを追加する Draft。#28 との間にテキスト競合なし。候補とは Package.swift、ObservationDrivenStateMachine.swift、ObservationDrivenStateMachineTests.swift が競合する。統合時は単一 Task での公開と trace 通知の順を再検証する。Swift 6 検証用コピーには Examples が存在する場合のみ含める。
+- #6 は未完了の親 Issue。#7、#9 は用語と文書優先順位、#10、#11 は Player の依存注入と ScreenModel、#12 は日英 README と usage、#15 は protocol と mock の実装・説明がある。日英 README の明示的遷移、記録、Observation の各例と usage の第1〜3節を Swift 6 でコンパイルした。usage では Task 型名の衝突と MainActor からのクロージャ送信を修正した。これらの Issue は open で、全コード例の独立ビルドや受入条件の全件確認は未実施。
 - #8、#13、#14 は本変更で契約と sleep を使わない実機テストを補強。#18 は validate.sh と追加の Swift 6 検証で対応。いずれも open。#16、#17 は closed。Issue 状態は変更しない。
 
 ## 再検証
