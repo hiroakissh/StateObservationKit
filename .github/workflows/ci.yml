@@ -140,6 +140,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Install Python for package boundary checks
+        run: apt-get update && apt-get install -y --no-install-recommends python3
+
       - name: Validate on the minimum toolchain series
         run: |
           swift --version
