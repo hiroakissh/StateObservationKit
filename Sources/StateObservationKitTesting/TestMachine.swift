@@ -24,7 +24,8 @@ public struct TestMachine<Definition: MachineDefinition> {
     }
 
     /// Waits for work and follow-up effects to drain. Controlled services must
-    /// release or cancel their work as part of the test scenario.
+    /// release or cancel their work as part of the test scenario. Call this
+    /// only from the external test driver, never from an effect handler.
     public func waitForEffects() async {
         await machine.waitForEffects()
     }
