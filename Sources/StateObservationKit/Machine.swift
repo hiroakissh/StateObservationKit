@@ -107,6 +107,8 @@ public final class Machine<Definition: MachineDefinition> {
 }
 
 /// A non-owning handle suitable for an application consumer or a View.
+/// Owners must explicitly close before releasing the machine if a consumer
+/// may remain alive. Weak-reference zeroing is not an Observation event.
 @MainActor
 public struct MachineSession<Definition: MachineDefinition> {
     private weak var owner: Machine<Definition>?
