@@ -3,8 +3,13 @@ name: Format
 on:
   push:
     branches:
-      - main
+      - develop
+      - feature/release-*
   pull_request:
+    branches:
+      - develop
+      - main
+      - feature/release-*
   workflow_dispatch:
 
 permissions:
@@ -17,7 +22,8 @@ concurrency:
 jobs:
   swift-format:
     name: swift-format
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
+    container: swift:6.2.3-noble
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -26,8 +32,8 @@ jobs:
 
       - name: Check changed Swift files on pull requests
         if: github.event_name == 'pull_request'
-        run: make format-check-changed BASE_REF="${{ github.event.pull_request.base.sha }}" HEAD_REF="${{ github.event.pull_request.head.sha }}"
+        run: ./scripts/format.sh check-changed "${{ github.event.pull_request.base.sha }}" "${{ github.event.pull_request.head.sha }}"
 
       - name: Check changed Swift files on pushes
         if: github.event_name == 'push'
-        run: make format-check-changed BASE_REF="${{ github.event.before }}" HEAD_REF="${{ github.sha }}"
+        run: ./scripts/format.sh check-changed "${{ github.event.before }}" "${{ github.sha }}"
