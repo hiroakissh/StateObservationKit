@@ -1,9 +1,64 @@
 import Dispatch
+#if canImport(Darwin)
+import Darwin
+#endif
 import Foundation
 import StateObservationKit
 import XCTest
 
 final class AlphaBaselineTests: XCTestCase {
+    @MainActor
+    func testSeededInputIsolation() async {
+        for seed in 1...100 {
+            let a = Machine(definition: Counter(), initial: 0)
+            let b = Machine(definition: Counter(), initial: 0)
+            var expectedA = 0
+            var expectedB = 0
+            var random = UInt64(seed)
+            for _ in 0..<1_000 {
+                random = random &* 6_364_136_223_846_793_005 &+ 1
+                let delta = Int((random >> 32) % 11) - 5
+                if random & (1 << 63) == 0 {
+                    a.send(delta)
+                    expectedA += delta
+                } else {
+                    b.send(delta)
+                    expectedB += delta
+                }
+            }
+            XCTAssertEqual(a.state, expectedA, "seed \(seed)")
+            XCTAssertEqual(b.state, expectedB, "seed \(seed)")
+        }
+    }
+
+    #if canImport(Darwin)
+    @MainActor
+    func testIdlePopulationResidentMemoryProbe() async throws {
+        guard ProcessInfo.processInfo.environment["SOK_ALPHA_BASELINE"] == "1" else {
+            throw XCTSkip("Run scripts/run_alpha_baseline.sh to collect Release measurements")
+        }
+        _ = Machine(definition: Counter(), initial: 0)
+        let before = try residentBytes()
+        let owners = (0..<1_000).map { Machine(definition: Counter(), initial: $0) }
+        let after = try residentBytes()
+        XCTAssertEqual(owners.reduce(0) { $0 + $1.state }, 499_500)
+        withExtendedLifetime(owners) {}
+        print("SOK_BASELINE rss_machines=1000 before=\(before) after=\(after) delta=\(Int64(after) - Int64(before))")
+    }
+
+    private func residentBytes() throws -> UInt64 {
+        var info = mach_task_basic_info()
+        var count = mach_msg_type_number_t(MemoryLayout<mach_task_basic_info>.size / MemoryLayout<integer_t>.size)
+        let result = withUnsafeMutablePointer(to: &info) {
+            $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
+                task_info(mach_task_self_, task_flavor_t(MACH_TASK_BASIC_INFO), $0, &count)
+            }
+        }
+        guard result == KERN_SUCCESS else { throw XCTSkip("Process RSS is unavailable") }
+        return info.resident_size
+    }
+    #endif
+
     @MainActor
     func testComparableStateUpdateLatency() async throws {
         guard ProcessInfo.processInfo.environment["SOK_ALPHA_BASELINE"] == "1" else {
