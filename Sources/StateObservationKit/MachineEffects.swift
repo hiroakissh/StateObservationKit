@@ -41,9 +41,14 @@ final class MachineEffectQueue<Definition: MachineDefinition> {
         case latest(Definition.EffectKey)
     }
 
+    private struct Request {
+        let effect: Definition.Effect
+        let deliver: @MainActor @Sendable (Definition.Event) -> Void
+    }
+
     private struct Running {
         let job: Task<Void, Never>
-        var replacement: Definition.Effect?
+        var replacement: Request?
     }
 
     private let configuration: MachineEffectConfiguration<Definition>
@@ -74,19 +79,20 @@ final class MachineEffectQueue<Definition: MachineDefinition> {
         policy: Policy,
         deliver: @escaping @MainActor @Sendable (Definition.Event) -> Void
     ) {
+        let request = Request(effect: effect, deliver: deliver)
         switch policy {
         case .run:
             nextID &+= 1
-            start(effect, slot: .independent(nextID), deliver: deliver)
+            start(request, slot: .independent(nextID))
         case .latest(let key):
             let slot = Slot.latest(key)
             if var active = running[slot] {
                 if active.replacement == nil { waiting += 1 }
-                active.replacement = effect
+                active.replacement = request
                 running[slot] = active
                 active.job.cancel()
             } else {
-                start(effect, slot: slot, deliver: deliver)
+                start(request, slot: slot)
             }
         }
     }
@@ -106,12 +112,10 @@ final class MachineEffectQueue<Definition: MachineDefinition> {
         }
     }
 
-    private func start(
-        _ effect: Definition.Effect,
-        slot: Slot,
-        deliver: @escaping @MainActor @Sendable (Definition.Event) -> Void
-    ) {
+    private func start(_ request: Request, slot: Slot) {
         let run = configuration.run
+        let effect = request.effect
+        let deliver = request.deliver
         let job = Task.detached(priority: Task.currentPriority) { [weak self] in
             let result = Task.isCancelled ? nil : await run(effect)
             await self?.finished(slot: slot, result: result, deliver: deliver)
@@ -127,7 +131,7 @@ final class MachineEffectQueue<Definition: MachineDefinition> {
         guard let active = running.removeValue(forKey: slot), !closed else { return }
         if let replacement = active.replacement {
             waiting -= 1
-            start(replacement, slot: slot, deliver: deliver)
+            start(replacement, slot: slot)
         } else if let result {
             deliver(result)
         }

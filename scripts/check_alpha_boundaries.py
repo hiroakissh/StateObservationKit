@@ -14,7 +14,7 @@ CORE = "StateObservationKit"
 TESTING = "StateObservationKitTesting"
 ESCAPE = re.compile(
     r"@unchecked\s+Sendable|@preconcurrency\s+import|\bnonisolated\s*\(\s*unsafe\s*\)"
-    r"|\b(?:unsafeBitCast|assumeIsolated)\s*\("
+    r"|\b(?:unsafeBitCast|assumeIsolated)\s*[({]"
 )
 TEST_IMPORT = re.compile(r"\bimport\s+(?:\w+\s+)?(?:StateObservationKitTesting|XCTest|Testing)\b")
 LEGACY = {
@@ -40,6 +40,10 @@ def graph_errors(manifest):
     if testing_dependencies != [{"byName": [CORE, None]}] and testing_dependencies != [{"target": [CORE, None]}]:
         errors.append("The testing target must depend only on the production target")
     for target in manifest["targets"]:
+        if target["name"] not in {CORE, TESTING} and target.get("type") != "test":
+            for dependency in target["dependencies"]:
+                if any(TESTING in selection for selection in dependency.values()):
+                    errors.append(f"{target['name']}: testing dependency in a production example")
         for setting in target.get("settings", []):
             if "unsafeFlags" in setting.get("kind", {}):
                 errors.append(f"{target['name']}: unsafe compiler flags")
@@ -48,14 +52,17 @@ def graph_errors(manifest):
 
 def source_errors(path, source):
     errors = []
-    for index, line in enumerate(source.splitlines(), 1):
-        line = line.strip()
-        if line.startswith("//"):
+    lines = source.splitlines()
+    checked = "\n".join("" if line.lstrip().startswith("//") else line for line in lines)
+    for index, line in enumerate(lines, 1):
+        if line.lstrip().startswith("//"):
             continue
-        if path.startswith(f"Sources/{CORE}/") and TEST_IMPORT.search(line):
-            errors.append(f"{path}:{index}: test-only import in production")
-        if ESCAPE.search(line) and LEGACY.get(path) != line:
-            errors.append(f"{path}:{index}: unapproved Swift safety escape hatch")
+        if (path.startswith(f"Sources/{CORE}/") or path.startswith("Examples/")) and TEST_IMPORT.search(line):
+            errors.append(f"{path}:{index}: test-only import in production or sample")
+    for match in ESCAPE.finditer(checked):
+        index = checked.count("\n", 0, match.start())
+        if LEGACY.get(path) != lines[index].strip():
+            errors.append(f"{path}:{index + 1}: unapproved Swift safety escape hatch")
     return errors
 
 
@@ -76,6 +83,9 @@ class BoundaryFixtures(unittest.TestCase):
         self.assertTrue(graph_errors(graph))
         self.assertTrue(source_errors(f"Sources/{CORE}/Machine.swift", "import StateObservationKitTesting"))
         self.assertTrue(source_errors(f"Sources/{CORE}/Machine.swift", "struct S: @unchecked Sendable {}"))
+        self.assertTrue(source_errors(f"Sources/{CORE}/Machine.swift", "struct S: @unchecked\n Sendable {}"))
+        self.assertTrue(source_errors(f"Sources/{CORE}/Machine.swift", "MainActor.assumeIsolated\n { }"))
+        self.assertTrue(source_errors("Examples/TimerApp/Case.swift", "import StateObservationKitTesting"))
 
 
 def main():
@@ -92,8 +102,9 @@ def main():
         cwd=ROOT, env={**os.environ, "CLANG_MODULE_CACHE_PATH": str(scratch / "clang")}
     ))
     errors = graph_errors(manifest)
-    for path in sorted((ROOT / "Sources").rglob("*.swift")):
-        errors.extend(source_errors(path.relative_to(ROOT).as_posix(), path.read_text()))
+    for directory in ("Sources", "Examples"):
+        for path in sorted((ROOT / directory).rglob("*.swift")):
+            errors.extend(source_errors(path.relative_to(ROOT).as_posix(), path.read_text()))
     for error in errors:
         print(error, file=sys.stderr)
     return 1 if errors else 0

@@ -70,6 +70,7 @@ final class MachineTraceTests: XCTestCase {
         XCTAssertEqual(owner.send(.set("committed")), .committed)
         XCTAssertEqual(nested, .reentrant)
         XCTAssertEqual(owner.state, "committed")
+        XCTAssertEqual(owner.traceSinkFailureCount, 1)
     }
 }
 
