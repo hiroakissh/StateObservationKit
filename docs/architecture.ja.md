@@ -71,6 +71,7 @@ Clean Architecture の解釈を 1 つに固定するつもりはありません�
 
 ### `TransitionDrivenStateMachine`
 
+- Actor が受け付けた順に、follow-up まで直列実行します。Effect 内で同じ Machine の dispatch 完了を待つと相互待ちになるため、次の Action を返してください。待機中や確定直前にキャンセルを検出すると CancellationError を投げ、確定済みの遷移は維持します。
 - 現在の `(state, action)` から遷移を解決し、一致しない場合は `TransitionDispatchError.invalidTransition` を投げます。
 - `effect` は状態確定の前に実行されます。
 - `effect` が失敗した場合、現在の状態は維持されます。
@@ -78,6 +79,7 @@ Clean Architecture の解釈を 1 つに固定するつもりはありません�
 
 ### `ObservationDrivenStateMachine`
 
+- 呼び出し元の Task をキャンセルしても、受付済みの Reducer は実行を続け、send は結果を待ちます。Machine 解放後も処理は続きますが、状態は公開されません。
 - `dispatch(_:)` は入力を受け取ると即座に戻ります。
 - `send(_:)` は同じ順序付き Reducer キュー上で、確定した state を待機します。
 - Reducer 実行は内部で逐次化され、`dispatch(_:)` と `send(_:)` の呼び出し順を保ちます。
@@ -125,6 +127,24 @@ SwiftUI View
 - ScreenModel や application layer の wrapper は、注入境界で `Machine: ObservationStateMachineType` を受け、具象 `ObservationDrivenStateMachine` の生成は edge に寄せます。
 - `ObservationDrivenStateMachineMock` は `dispatch(_:)` / `send(_:)` の表面 API を揃えつつ、Reducer を同期実行して決定的な state assertion を可能にします。
 - Reducer queue の順序保証や completion semantics を検証したい場合は実機の `ObservationDrivenStateMachine` を使い、preview・Reducer 単体テスト・orchestration テストでは mock を使います。
+
+## Observation の観測性
+
+`ObservationDrivenStateMachine` は、状態変更の経路を変えずに Action lifecycle を観測できます。
+
+```text
+enqueued
+   ↓
+started
+   ↓
+committed / rejected
+```
+
+- `ObservationTraceRecorder` は全イベントと commit 済み state sequence を順序付きで保持します。
+- `ObservationTraceLogger` は print、OS unified logging、アプリ側のログ基盤へ接続できます。
+- `ObservationDebugOverlay` は開発時に state、last Action、phase、pending 数を SwiftUI へ表示します。
+
+観測イベントは MainActor 上で reducer queue の完了点と同じ順序で発火します。ログや表示は状態を変更せず、順序保証を壊さない軽量な sink として扱ってください。
 
 ## SwiftUI エルゴノミクス
 

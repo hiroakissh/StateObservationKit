@@ -6,6 +6,10 @@ StateObservationKit を使って状態駆動アプリを構築するための基
 ## 1. 状態と Action を定義する
 
 ```swift
+import Foundation
+import Observation
+import StateObservationKit
+
 enum TaskState: StateType {
     case idle
     case editing
@@ -103,13 +107,11 @@ final class TaskScreenModel {
             machine.dispatch(.save(title))
 
             Task {
-                let result = await Result<Void, Error>.catching {
+                let result = await Result<Void, Error>.catching { @Sendable [useCase] in
                     try await useCase.saveTask(title)
                 }
 
-                await MainActor.run {
-                    machine.dispatch(Self.followUpAction(for: result))
-                }
+                machine.dispatch(Self.followUpAction(for: result))
             }
 
         case .finish, .fail:
@@ -157,6 +159,7 @@ final class TaskScreenModel {
 
 - `ObservationDrivenStateMachine.dispatch(_:)` は Machine の低レベル API で、入力を fire-and-forget に積む primitive です。
 - `ObservationDrivenStateMachine.send(_:)` は同じ順序付きキューを await し、state 確定後に戻ります。
+- 受付済みの処理は呼び出し元のキャンセル後も続きます。同じ Machine の Reducer 内で `send(_:)` の完了を待つと相互待ちになります。
 - ScreenModel の `send(_:)` は UI の入口で、入力の受理判定、UseCase 起動、`Result` から follow-up action への変換をまとめます。
 - SwiftUI View からは ScreenModel の `send(_:)` を呼び、内部で必要なタイミングだけ `dispatch(_:)` / `send(_:)` を使うと、View に orchestration が漏れません。
 
@@ -175,15 +178,23 @@ final class TaskScreenModel {
 ## 3. UseCase で副作用を扱う
 
 ```swift
-actor TaskUseCase {
-    private let repository: TaskRepository
+struct TaskItem: Sendable {
+    let title: String
+}
 
-    init(repository: TaskRepository) {
+protocol TaskRepository: Sendable {
+    func save(_ item: TaskItem) async throws
+}
+
+actor TaskUseCase {
+    private let repository: any TaskRepository
+
+    init(repository: any TaskRepository) {
         self.repository = repository
     }
 
     func saveTask(_ title: String) async throws {
-        try await repository.save(Task(title: title))
+        try await repository.save(TaskItem(title: title))
     }
 }
 ```
@@ -194,6 +205,8 @@ actor TaskUseCase {
 ## 4. View で状態を監視し Action を送出する
 
 ```swift
+import SwiftUI
+
 struct TaskView: View {
     @State private var model: TaskScreenModel
     @State private var newTitle = ""
@@ -274,10 +287,11 @@ struct TaskViewProjection {
 - ボタン操作などのユーザー入力は `TaskScreenModel.send(_:)` に集約し、View から reducer や repository へ直接触れない形を保ちます。
 
 ```swift
-let model = TaskScreenModel(useCase: .init(repository: TaskRepositoryImpl()))
-TaskView(
-    model: model
-)
+// アプリ側の TaskRepository 実装を画面の組み立て時に注入します。
+@MainActor
+func makeTaskView(repository: any TaskRepository) -> TaskView {
+    TaskView(model: TaskScreenModel(useCase: TaskUseCase(repository: repository)))
+}
 ```
 
 - SwiftUI sample でも同様に、View は ScreenModel の `send(_:)` を呼び、ScreenModel が `ObservationDrivenStateMachine` と UseCase を仲介します。
@@ -287,7 +301,10 @@ TaskView(
 フォームの値そのものを state に保持している場合は、`binding(_:send:)` を使って SwiftUI の `Binding` を Action へ変換できます。
 
 ```swift
-struct EditorState: Equatable, Sendable {
+import StateObservationKit
+import SwiftUI
+
+struct EditorState: StateType {
     var draftTitle = ""
 }
 
@@ -295,20 +312,56 @@ enum EditorAction: ActionType {
     case titleChanged(String)
 }
 
-let machine = ObservationDrivenStateMachine<EditorState, EditorAction>(
-    initial: EditorState()
-) { state, action in
-    switch action {
-    case .titleChanged(let title):
-        state.draftTitle = title
+struct TitleEditorView: View {
+    @State private var machine = ObservationDrivenStateMachine<EditorState, EditorAction>(
+        initial: EditorState()
+    ) { state, action in
+        switch action {
+        case .titleChanged(let title):
+            state.draftTitle = title
+        }
+    }
+
+    var body: some View {
+        TextField(
+            "Title",
+            text: machine.binding(\.draftTitle, send: EditorAction.titleChanged)
+        )
     }
 }
-
-TextField(
-    "Title",
-    text: machine.binding(\.draftTitle, send: EditorAction.titleChanged)
-)
 ```
+
+## 6. Observation の観測と開発用 Debug Overlay
+
+Observation 系 Machine の Action lifecycle を追跡する場合は、`ObservationTraceRecorder` と `ObservationTraceLogger` を init 時に渡します。
+
+```swift
+import StateObservationKit
+
+let recorder = ObservationTraceRecorder<FormSubmissionState, FormSubmissionAction>()
+let logger = ObservationTraceLogger { message in
+    print("[Task] \(message)")
+}
+
+let machine = ObservationDrivenStateMachine(
+    initial: .idle,
+    canSend: { state, action in
+        FormSubmissionExample.canSend(state: state, action: action)
+    },
+    reducer: { state, action in
+        FormSubmissionExample.reduce(state: &state, action: action)
+    },
+    traceRecorder: recorder,
+    logger: logger
+)
+
+_ = await machine.send(.start)
+print(recorder.stateSequence)
+```
+
+各 Action は `enqueued` → `started` → `committed` または `rejected` の順で記録されます。`stateSequence` は commit 済みの状態だけを返し、`snapshot` は無効入力を含む全イベントを返します。
+
+Observation と SwiftUI が使える環境では、開発中だけ `ObservationDebugOverlay(machine:)` を View に重ねられます。状態、最後の Action、Reducer phase、pending 数を表示します。詳しくは [Observation 観測・デバッグガイド](observability_guide.ja.md) と同梱の `TimerExampleView` を参照してください。
 
 このパターンを使うと、View は値の変更を直接 state に書き込まず、常に Action 経由で扱えます。
 

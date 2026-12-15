@@ -146,6 +146,18 @@ paused  --play-->  playing
 
 This makes behavior reviewable, testable, and easier to evolve safely.
 
+The package also includes focused machine and observability utilities:
+
+| Type | Purpose | Typical use |
+| --- | --- | --- |
+| `TransitionDrivenStateMachine` | Makes transitions and effects explicit with strongly typed `enum` definitions. | Application flows, orchestration, business logic control |
+| `ObservationDrivenStateMachine` | Publishes state reactively for UI layers and serializes reducer execution. | SwiftUI-facing state machines, Observation integration, UI availability checks, and projection-driven views |
+| `ObservationDrivenStateMachineMock` | Replaces async behavior with deterministic synchronous state changes for tests. | Unit tests, UI tests, previews |
+| `ObservationTraceRecorder` / `ObservationTraceLogger` | Records and emits the ordered Observation Action lifecycle and committed state sequence. | Queue verification, development logging, debugging |
+| `ObservationDebugOverlay` | Renders the machine state and latest reducer lifecycle in SwiftUI. | Development overlays |
+| `TransitionRecorder` | Records committed transitions, actions, and state sequences in order. | Transition history assertions, debugging, follow-up action tracing |
+| `StateSequenceRecorder` | Records arbitrary state snapshots with a lightweight API. | Hook-based state sequence assertions, previews, simple tracing |
+
 ## Lightweight Alternative
 
 StateObservationKit provides a minimal architecture foundation with:
@@ -235,6 +247,7 @@ If the roadmap and current implementation differ, treat that gap as an active mi
 
 ### `TransitionDrivenStateMachine`
 
+- Dispatches run in actor admission order through the last follow-up. Return the next Action from an effect. Awaiting dispatch on the same machine inside its effect deadlocks. Cancellation detected while waiting or before commit throws CancellationError and preserves earlier commits.
 - `dispatch(_:)` is the only public entry point for committing state changes.
 - If the current `(state, action)` pair does not match a transition, the machine throws `TransitionDispatchError.invalidTransition` and leaves state unchanged.
 - The machine runs a transition's `effect` before committing `state`.
@@ -244,6 +257,7 @@ If the roadmap and current implementation differ, treat that gap as an active mi
 
 ### `ObservationDrivenStateMachine`
 
+- Cancelling the caller leaves queued work intact and send still waits for its result. Work continues after machine deallocation without publishing state.
 - `dispatch(_:)` returns immediately and schedules reducer execution asynchronously.
 - `send(_:)` enqueues work on the same ordered queue and returns after the resulting state has been published.
 - `canSend(_:)` returns a conservative UI-facing availability check based on the published state and whether reducer work is still pending.
@@ -254,6 +268,8 @@ If the roadmap and current implementation differ, treat that gap as an active mi
 ## Example: Explicit Transitions
 
 ```swift
+import StateObservationKit
+
 enum PlayerState: StateType {
     case idle
     case playing
@@ -361,6 +377,8 @@ print(committedState) // playing
 On platforms that support Observation, the machine can be used naturally from SwiftUI:
 
 ```swift
+import SwiftUI
+
 struct PlayerView: View {
     @Bindable var machine: ObservationDrivenStateMachine<PlayerState, PlayerAction>
 
@@ -398,12 +416,7 @@ struct PlayerControls {
 
 When a control needs a `Binding`, use `binding(_:send:)` to map value changes back into actions.
 
-```swift
-TextField(
-    "Title",
-    text: machine.binding(\.draftTitle, send: EditorAction.titleChanged)
-)
-```
+See the [Binding example](docs/usage.md#5-値編集を-action-に変換する) for mapping form input to an Action.
 
 The snippet above is the smallest possible example, so the View talks to the machine directly. In the package sample, SwiftUI input goes through a ScreenModel-style `send(_:)` method first, and that wrapper decides when to call `dispatch(_:)`. Use that shape when side effects, `Result` handling, or follow-up actions should stay out of the View.
 
@@ -440,6 +453,14 @@ The snippet above is the smallest possible example, so the View talks to the mac
 ### README
 
 - [Japanese README](README.ja.md)
+- [Japanese roadmap](ROADMAP.ja.md)
+- [Japanese architecture document](docs/architecture.ja.md)
+- [Clean Architecture Integration Guide](docs/clean_architecture_guide.md)
+- [Japanese Clean Architecture guide](docs/clean_architecture_guide.ja.md)
+- [Observation Observability and Debugging Guide](docs/observability_guide.md)
+- [Japanese Observation observability guide](docs/observability_guide.ja.md)
+- [Usage guide](docs/usage.md)
+- [Q4 execution plan](docs/q4_execution_plan.ja.md)
 
 ## 2026 Roadmap Snapshot
 
@@ -457,6 +478,7 @@ See [ROADMAP.md](ROADMAP.md) for the detailed plan and guiding principles.
 ```bash
 swift test
 swift build -Xswiftc -strict-concurrency=complete
+./scripts/test_swift6.sh
 ```
 
 Where Observation and SwiftUI are available, the sample UI integration is also validated as part of the package build.

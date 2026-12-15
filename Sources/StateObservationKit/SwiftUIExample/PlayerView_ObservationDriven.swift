@@ -63,11 +63,12 @@ final class PlayerScreenModel {
     // forwards accepted input to the machine, and then handles side-effect results.
     func send(_ action: PlayerAction) {
         guard canSend(action),
-              let operation = Self.operation(
-                  for: state,
-                  action: action,
-                  playerUseCase: playerUseCase
-              ) else {
+            let operation = Self.operation(
+                for: state,
+                action: action,
+                playerUseCase: playerUseCase
+            )
+        else {
             return
         }
 
@@ -87,53 +88,28 @@ final class PlayerScreenModel {
         state: PlayerState,
         action: PlayerAction
     ) -> Bool {
-        switch (state, action) {
-        case (.idle, .play),
-             (.playing, .pause),
-             (.playing, .stop),
-             (.paused, .resume),
-             (.paused, .stop),
-             (.stopped, .play):
-            return true
-        default:
-            return false
-        }
+        nextState(from: state, on: action) != nil
     }
 
     nonisolated private static func reduce(state: inout PlayerState, action: PlayerAction) {
-        switch state {
-        case .idle:
-            switch action {
-            case .play:
-                state = .playing
-            case .pause, .resume, .stop:
-                break
-            }
-        case .playing:
-            switch action {
-            case .pause:
-                state = .paused
-            case .stop:
-                state = .stopped
-            case .play, .resume:
-                break
-            }
-        case .paused:
-            switch action {
-            case .resume:
-                state = .playing
-            case .stop:
-                state = .stopped
-            case .play, .pause:
-                break
-            }
-        case .stopped:
-            switch action {
-            case .play:
-                state = .playing
-            case .pause, .resume, .stop:
-                break
-            }
+        if let next = nextState(from: state, on: action) {
+            state = next
+        }
+    }
+
+    nonisolated private static func nextState(from state: PlayerState, on action: PlayerAction) -> PlayerState? {
+        switch (state, action) {
+        case (.idle, .play), (.paused, .resume), (.stopped, .play):
+            return .playing
+        case (.playing, .pause):
+            return .paused
+        case (.playing, .stop), (.paused, .stop):
+            return .stopped
+        case (.idle, .pause), (.idle, .resume), (.idle, .stop),
+            (.playing, .play), (.playing, .resume),
+            (.paused, .play), (.paused, .pause),
+            (.stopped, .pause), (.stopped, .resume), (.stopped, .stop):
+            return nil
         }
     }
 

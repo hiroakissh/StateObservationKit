@@ -71,6 +71,7 @@ Both machine styles can share the same domain model. The package is intended to 
 
 ### `TransitionDrivenStateMachine`
 
+- Dispatches run in actor admission order through the last follow-up. Return the next Action from an effect. Awaiting dispatch on the same machine inside its effect deadlocks. Cancellation detected while waiting or before commit throws CancellationError and preserves earlier commits.
 - Resolves a transition from the current `(state, action)` pair or throws `TransitionDispatchError.invalidTransition`.
 - Runs `effect` before committing state.
 - Preserves the current state when `effect` fails.
@@ -78,6 +79,7 @@ Both machine styles can share the same domain model. The package is intended to 
 
 ### `ObservationDrivenStateMachine`
 
+- Cancelling the caller leaves queued work intact and send still waits for its result. Work continues after machine deallocation without publishing state.
 - Accepts input through `dispatch(_:)` and returns immediately.
 - `send(_:)` waits for the committed state on the same ordered reducer queue.
 - Serializes reducer execution internally so `dispatch(_:)` and `send(_:)` preserve call order.
@@ -125,6 +127,24 @@ In practice, this can stay lightweight by deriving a view-facing model with `mac
 - ScreenModels or application-layer wrappers should accept `Machine: ObservationStateMachineType` at their injection boundary and keep the concrete `ObservationDrivenStateMachine` creation at the edge.
 - `ObservationDrivenStateMachineMock` mirrors the `dispatch(_:)` / `send(_:)` surface, but runs its reducer synchronously for deterministic state assertions.
 - Use the real `ObservationDrivenStateMachine` when validating reducer queue ordering or completion semantics; use the mock for previews, reducer-focused tests, and orchestration tests.
+
+## Observation observability
+
+`ObservationDrivenStateMachine` can expose the Action lifecycle without changing the state mutation path:
+
+```text
+enqueued
+   ↓
+started
+   ↓
+committed / rejected
+```
+
+- `ObservationTraceRecorder` stores all events and the committed state sequence in order.
+- `ObservationTraceLogger` connects events to print, unified logging, or an application-owned logging backend.
+- `ObservationDebugOverlay` renders state, the last Action, the reducer phase, and pending count during development.
+
+Trace events are emitted on the MainActor in the same order as reducer queue completion. Keep sinks lightweight and treat them as observers that never mutate machine state.
 
 ## SwiftUI Ergonomics
 
