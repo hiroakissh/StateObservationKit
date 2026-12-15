@@ -79,12 +79,18 @@ public final class Machine<Definition: MachineDefinition> {
 
         switch definition.transition(from: state, on: input) {
         case .commit(let next, let effect, let output):
-            if let rejection = reserve(effect: effect, output: output) { return rejection }
+            let admission = preflight(effect: effect, output: output)
+            if let rejection = admission.rejection { return rejection }
+            // No other admission can claim the accepted slot before publication.
+            // Start work only after the state write has completed.
             state = next
+            schedule(effect, policy: admission.policy)
             if let output { self.output?(output) }
             return .committed
         case .stay(let effect, let output):
-            if let rejection = reserve(effect: effect, output: output) { return rejection }
+            let admission = preflight(effect: effect, output: output)
+            if let rejection = admission.rejection { return rejection }
+            schedule(effect, policy: admission.policy)
             if let output { self.output?(output) }
             return .stayed
         case .reject(let rejection):
@@ -121,17 +127,14 @@ public final class Machine<Definition: MachineDefinition> {
         return (policy, nil)
     }
 
-    private func reserve(
-        effect: Definition.Effect?,
-        output: Definition.Output?
-    ) -> MachineReceipt<Definition.Rejection>? {
-        let (policy, rejection) = preflight(effect: effect, output: output)
-        if let effect, let policy {
-            effects?.enqueue(effect, policy: policy) { [weak self] event in
-                _ = self?.admit(.event(event))
-            }
+    private func schedule(
+        _ effect: Definition.Effect?,
+        policy: MachineEffectPolicy<Definition.EffectKey>?
+    ) {
+        guard let effect, let policy else { return }
+        effects?.enqueue(effect, policy: policy) { [weak self] event in
+            _ = self?.admit(.event(event))
         }
-        return rejection
     }
 
 }
