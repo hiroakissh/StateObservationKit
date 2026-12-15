@@ -10,7 +10,7 @@
 | 競合・取消・容量・終了 | [#55](https://github.com/hiroakissh/StateObservationKit/pull/55) と [#58](https://github.com/hiroakissh/StateObservationKit/pull/58)。キーごとの実行中1＋待機最新1、容量拒否、遅延結果の隔離、終了後の拒否を検証。非協調サービスに対するテストの期限付き終了と、長時間条件での Task 数・保持メモリを確認する。 |
 | SwiftUI と所有権 | [#56](https://github.com/hiroakissh/StateObservationKit/pull/56)。同型 A/B の分離と A を共有する二画面の経路がある。iPhone 実機で画面離脱・明示終了を確認し、実際の複数 Window で所有者を共有して動作を確認する。 |
 | Trace・静的検査・CI | [#57](https://github.com/hiroakissh/StateObservationKit/pull/57) と [#58](https://github.com/hiroakissh/StateObservationKit/pull/58)。Trace の限定メタデータ・容量・因果関係、境界検査を追加。Linux で Python を入れた修正後の対象コミットに対し、必須チェックの完了を確認する。 |
-| 性能・導入体験 | [#59](https://github.com/hiroakissh/StateObservationKit/pull/59) の [計測記録](alpha-baseline.ja.md)。物理 Mac の2試行で同期遷移は暫定目標内。シード付き入力の分離も確認済み。100回反復と30分操作、Trace OFF 時の idle Task、1,000 idle Machine の増分管理メモリ、描画・CPU、導入コード量の比較が残る。 |
+| 性能・導入体験 | [#59](https://github.com/hiroakissh/StateObservationKit/pull/59) の [計測記録](alpha-baseline.ja.md)。物理 Mac の同期遷移は暫定目標内。シード付き入力の分離と、生成から明示終了・解放までの100回（各1万入力）を確認済み。30分操作、Trace OFF 時の idle Task、1,000 idle Machine の増分管理メモリ、描画・CPU、導入コード量の比較が残る。 |
 | iPhone と ÉCHO | iOS Simulator では #43 時点の Release テスト45件が成功。iPhone 実機はロックによりテスト未起動。実際の ÉCHO の preview、写真切替と逆順結果、保存と undo/redo、export、AI 候補、画面横断は未実施。 |
 
 同期受付と Effect の分離により、状態のテストをサービスの完了待ちと分離できた。独立レビューで、状態確定前の副作用起動と置換後の Trace 因果 ID に問題が見つかり、どちらも回帰テストを加えた。旧 Observation Runtime と新 Runtime の並存は API 選択と保守の負担になる。旧 Runtime と旧デバッグ補助は利用箇所を移した後の削除候補。SwiftUI の再描画単位は対象画面の実測後に評価する。
