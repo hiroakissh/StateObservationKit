@@ -140,9 +140,9 @@ started
 committed / rejected
 ```
 
-- `ObservationTraceRecorder` は全イベントと commit 済み state sequence を順序付きで保持します。
+- `ObservationTraceRecorder` は件数上限内のイベントと確定済み状態列を順序付きで保持します。
 - `ObservationTraceLogger` は print、OS unified logging、アプリ側のログ基盤へ接続できます。
-- `ObservationDebugOverlay` は開発時に state、last Action、phase、pending 数を SwiftUI へ表示します。
+- `ObservationDebugOverlay` は開発時に phase と pending 数を SwiftUI へ表示します。
 
 観測イベントは MainActor 上で reducer queue の完了点と同じ順序で発火します。ログや表示は状態を変更せず、順序保証を壊さない軽量な sink として扱ってください。
 
