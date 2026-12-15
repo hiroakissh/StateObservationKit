@@ -32,6 +32,34 @@ final class AlphaBaselineTests: XCTestCase {
         }
     }
 
+    @MainActor
+    func testRepeatedInputsAndOwnerLifecycle() async throws {
+        guard ProcessInfo.processInfo.environment["SOK_ALPHA_BASELINE"] == "1" else {
+            throw XCTSkip("Run scripts/run_alpha_baseline.sh to exercise the prolonged workload")
+        }
+
+        let repetitions = 100
+        let inputs = 10_000
+        for repetition in 1...repetitions {
+            var owner: Machine<Counter>? = Machine(definition: Counter(), initial: 0)
+            let session = try XCTUnwrap(owner?.session())
+            weak var observedOwner = owner
+
+            for _ in 0..<inputs {
+                session.send(1)
+            }
+            XCTAssertEqual(session.state, inputs, "repetition \(repetition)")
+            XCTAssertTrue(owner?.close() == true)
+            XCTAssertEqual(session.send(1), .closed)
+            owner = nil
+
+            XCTAssertNil(observedOwner)
+            XCTAssertNil(session.state)
+            XCTAssertTrue(session.isClosed)
+        }
+        print("SOK_BASELINE lifecycle_repeats=\(repetitions) inputs=\(inputs)")
+    }
+
     #if canImport(Darwin)
     @MainActor
     func testIdlePopulationResidentMemoryProbe() async throws {
