@@ -5,7 +5,12 @@ import StateObservationKit
 struct TimerExampleApp: App {
     var body: some Scene {
         WindowGroup {
-            TimerExampleView(duration: 25)
+            TabView {
+                TimerExampleView(duration: 25)
+                    .tabItem { Label("Timer", systemImage: "timer") }
+                SessionWorkspace()
+                    .tabItem { Label("Sessions", systemImage: "square.stack") }
+            }
         }
     }
 }
