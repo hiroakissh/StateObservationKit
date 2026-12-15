@@ -2,6 +2,8 @@
 
 [日本語](README.ja.md) | [Roadmap](ROADMAP.md) | [ロードマップ](ROADMAP.ja.md) | [Architecture](docs/architecture.md) | [アーキテクチャ](docs/architecture.ja.md) | [Release Workflow](docs/release_workflow.md) | [リリース運用](docs/release_workflow.ja.md)
 
+The 1.0 development branch uses Swift 6.2 or newer. Test targets and previews using the mock or state sequence recorder must add the `StateObservationKitTesting` product and import its module.
+
 > **Make architecture executable.**
 
 StateObservationKit is a lightweight architecture foundation for SwiftUI applications.
@@ -323,6 +325,8 @@ As a thin Q4 production/testing utility, `TransitionRecorder` and `StateSequence
 
 ```swift
 let transitions = TransitionRecorder<PlayerTransition>()
+import StateObservationKitTesting
+
 let states = StateSequenceRecorder<PlayerState>()
 
 let machine = TransitionDrivenStateMachine<PlayerTransition>(

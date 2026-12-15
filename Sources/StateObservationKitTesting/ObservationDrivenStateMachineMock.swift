@@ -1,4 +1,4 @@
-import Foundation
+import StateObservationKit
 #if canImport(Observation)
 import Observation
 #endif
