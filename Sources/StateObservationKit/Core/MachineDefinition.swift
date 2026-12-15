@@ -5,6 +5,7 @@ public protocol MachineDefinition: Sendable {
     associatedtype Intent: Sendable
     associatedtype Event: Sendable = Never
     associatedtype Effect: Sendable = Never
+    associatedtype EffectKey: Hashable & Sendable = Never
     associatedtype Rejection: Sendable = Never
     associatedtype Output: Sendable = Never
 
