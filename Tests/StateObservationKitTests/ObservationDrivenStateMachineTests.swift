@@ -189,6 +189,43 @@ final class ObservationDrivenStateMachineTests: XCTestCase {
         XCTAssertEqual(machine.debugSnapshot.lastPhase, ObservationTracePhase.committed)
     }
 
+    func testTraceMessageDoesNotIncludeApplicationPayloads() {
+        let event = ObservationTraceEvent(
+            sequence: 42,
+            phase: .committed,
+            action: "secret action",
+            state: "secret state",
+            nextState: "secret next state",
+            pendingActionCount: 2
+        )
+
+        XCTAssertEqual(event.message, "[42] committed pending=2")
+    }
+
+    @MainActor
+    func testBoundedRecorderPreservesOrderAndLastEvictedCommit() async {
+        let recorder = ObservationTraceRecorder<Int, Int>(capacity: 3)
+        let machine = ObservationDrivenStateMachine(
+            initial: 0,
+            reducer: { state, action in state = action },
+            traceRecorder: recorder
+        )
+
+        await machine.send(1)
+        await machine.send(2)
+        await machine.send(3)
+
+        XCTAssertEqual(recorder.snapshot.map(\.sequence), [7, 8, 9])
+        XCTAssertEqual(recorder.discardedEventCount, 6)
+        XCTAssertEqual(recorder.acceptedActions, [3])
+        XCTAssertEqual(recorder.stateSequence, [2, 3])
+
+        recorder.reset()
+        XCTAssertTrue(recorder.snapshot.isEmpty)
+        XCTAssertEqual(recorder.discardedEventCount, 0)
+        XCTAssertTrue(recorder.stateSequence.isEmpty)
+    }
+
     @MainActor
     func testTraceHandlerDispatchPreservesQueueOrder() async {
         let recorder = ObservationTraceRecorder<[String], String>()
