@@ -43,7 +43,7 @@ final class AlphaBaselineTests: XCTestCase {
         for repetition in 1...repetitions {
             var owner: Machine<Counter>? = Machine(definition: Counter(), initial: 0)
             let session = try XCTUnwrap(owner?.session())
-            weak var observedOwner = owner
+            let observedOwner = { [weak owner] in owner }
 
             for _ in 0..<inputs {
                 session.send(1)
@@ -53,7 +53,7 @@ final class AlphaBaselineTests: XCTestCase {
             XCTAssertEqual(session.send(1), .closed)
             owner = nil
 
-            XCTAssertNil(observedOwner)
+            XCTAssertNil(observedOwner())
             XCTAssertNil(session.state)
             XCTAssertTrue(session.isClosed)
         }
