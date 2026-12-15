@@ -7,7 +7,7 @@
 
 ## Architecture
 
-- Does the dependency direction remain `View -> StateMachine -> UseCase / Domain -> Infrastructure`?
+- Does View depend on Application, Application on Domain and service protocols, and Infrastructure on those protocols? Are implementations wired at the composition root?
 - Is a machine directly referencing infrastructure that should be injected?
 - Does sample code teach the intended architecture?
 
@@ -28,3 +28,9 @@
 - Do tests cover invalid transitions, effect failures, ordering, and mocks?
 - Is a test relying on arbitrary `sleep` where a deterministic completion signal should exist?
 - If public behavior changed, was the validation command updated accordingly?
+
+## 1.0 release evidence
+
+- Verify ownership, internal Event restrictions, bounds on effects and trace, and callback reentry against `docs/v1/contract.ja.md`.
+- Check that tracing is off by default and records no arbitrary payload.
+- Record independent review, the exact CI head, and physical device evidence separately from simulator evidence.

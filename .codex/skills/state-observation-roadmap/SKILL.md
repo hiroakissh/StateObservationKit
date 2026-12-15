@@ -7,20 +7,11 @@ description: StateObservationKit 専用の roadmap-aligned planning, review, and
 
 ## Workflow
 
-1. Read `AGENTS.md`.
-2. Read `ROADMAP.ja.md`. If unavailable, read `ROADMAP.md`.
-3. Read `docs/architecture.ja.md`.
-4. For Q1 work, read `docs/q1_execution_plan.ja.md`.
-5. Load `README.ja.md`, `docs/best_practices.md`, `docs/contributing.md`, `docs/usage.md`, or `docs/integration_examples.md` only when needed.
-6. Treat the roadmap and architecture docs as the source of truth for new work, even when implementation still differs.
-
-## Planning
-
-- Classify every task into Q1, Q2, Q3, or Q4 before proposing changes.
-- For Q1 tasks, map the work to a milestone and issue ID from `docs/q1_execution_plan.ja.md`.
-- State the current gap between roadmap intent and implementation.
-- Split work so that each step leaves docs, samples, tests, and API behavior in a coherent state.
-- Use `references/phase-checklist.md` and `references/review-checklist.md` as checklists, not as replacement for repo docs.
+1. Read `AGENTS.md`, `ROADMAP.ja.md`, `docs/v1/contract.ja.md`, and parent issue #35.
+2. Identify the stage, child issue, and dependencies before planning.
+3. For released APIs, read `docs/architecture.ja.md` and verify behavior in code. Use the quarter plans when auditing 0.x.
+4. Split changes so public APIs, docs, examples, and verification stay consistent.
+5. Use the phase and review checklists. Record Go/No-Go, independent review, and evidence against the contract.
 
 ## Review
 
@@ -40,6 +31,6 @@ description: StateObservationKit 専用の roadmap-aligned planning, review, and
 
 ## Output Expectations
 
-- For planning tasks, return target quarter, milestone or issue mapping, milestone order, dependencies, and validation plan.
+- For planning tasks, return target stage, milestone or issue mapping, milestone order, dependencies, and validation plan.
 - For review tasks, return findings first, then risks or assumptions, then the recommended implementation order.
 - For implementation tasks, report which docs, samples, tests, and validations moved together.
