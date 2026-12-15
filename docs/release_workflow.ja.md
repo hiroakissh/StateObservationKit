@@ -36,8 +36,8 @@ StateObservationKit の release governance は、`develop` を統合ブランチ
 2. release train branch 上で `VERSION` を対象 version に更新します。
 3. 必要な追加機能や修正は release train branch から `feature/<topic>` や `fix/<topic>` を切り、最終的に release train branch へ戻します。
 4. release train branch を `develop` に merge し、`develop` 上の CI / format / review で最終確認します。
-5. 問題なければ `develop -> main` の PR を作成して merge します。
-6. `main` への merge 後、`release-tag.yml` が `VERSION` の差分を検出し、未発行なら同名 tag を自動作成します。
+5. `develop` の CI が通ったら、`Release x.y.z` というタイトルで `develop -> main` の PR を作成します。個別の PR は変更内容が分かるタイトルにし、対象 PR と互換性に関する情報をリリース PR にまとめます。
+6. `main` へのマージ後、`release-tag.yml` が注釈付きタグを作成し、自動生成したリリースノートとともに GitHub Release を公開します。プレリリースには GitHub のプレリリース設定を適用します。
 
 ## Beta / Pre-release Outlook
 

@@ -1,4 +1,4 @@
-name: Release Tag
+name: Publish Release
 
 on:
   push:
@@ -7,14 +7,15 @@ on:
 
 permissions:
   contents: write
+  pull-requests: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
-  create-release-tag:
-    name: Create Release Tag
+  publish-release:
+    name: Publish Release
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -25,8 +26,7 @@ jobs:
       - name: Validate VERSION metadata
         run: ./scripts/release_version.sh validate
 
-      - name: Require a merged pull request into main
-        id: associated-pr
+      - name: Require a merged develop pull request into main
         uses: actions/github-script@v7
         with:
           script: |
@@ -41,6 +41,8 @@ jobs:
                           mergedAt
                           baseRefName
                           headRefName
+                          headRepository { nameWithOwner }
+                          mergeCommit { oid }
                         }
                       }
                     }
@@ -55,11 +57,18 @@ jobs:
             );
 
             const prs = result.repository.object?.associatedPullRequests?.nodes ?? [];
-            const mergedMainPr = prs.find((pr) => pr.mergedAt && pr.baseRefName === "main");
+            const repository = `${context.repo.owner}/${context.repo.repo}`;
+            const mergedMainPr = prs.find((pr) =>
+              pr.mergedAt &&
+              pr.baseRefName === "main" &&
+              pr.headRefName === "develop" &&
+              pr.headRepository?.nameWithOwner === repository &&
+              pr.mergeCommit?.oid === context.sha
+            );
 
             if (!mergedMainPr) {
               core.setFailed(
-                `No merged pull request into main is associated with ${context.sha}. Refusing to create a release tag from a direct push.`
+                `No merged develop-to-main pull request matches ${context.sha}.`
               );
               return;
             }
@@ -102,7 +111,8 @@ jobs:
 
       - name: Skip when VERSION is unchanged on main
         if: steps.version.outputs.changed != 'true'
-        run: echo "Skipping release tag creation: ${{ steps.version.outputs.reason }}"
+        run: |
+          echo "Skipping release publication: ${{ steps.version.outputs.reason }}"
 
       - name: Create annotated tag
         if: steps.version.outputs.changed == 'true'
@@ -110,12 +120,40 @@ jobs:
         run: |
           version="${{ steps.version.outputs.current }}"
 
-          if git rev-parse -q --verify "refs/tags/$version" >/dev/null; then
-            echo "::error::Tag $version already exists. Bump VERSION before merging into main."
-            exit 1
+          if tag_commit="$(git rev-parse -q --verify "refs/tags/$version^{commit}")"; then
+            if [[ "$tag_commit" != "$GITHUB_SHA" ]]; then
+              echo "::error::Tag $version already points to $tag_commit."
+              exit 1
+            fi
+            echo "Tag $version already points to $GITHUB_SHA."
+            exit 0
           fi
 
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git tag -a "$version" -m "Release $version"
           git push origin "refs/tags/$version"
+
+      - name: Publish GitHub Release
+        if: steps.version.outputs.changed == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.current }}
+          PREVIOUS_VERSION: ${{ steps.version.outputs.previous }}
+        run: |
+          if gh release view "$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "GitHub Release $VERSION already exists."
+            exit 0
+          fi
+
+          args=(--repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes --title "$VERSION")
+          if [[ -n "$PREVIOUS_VERSION" ]] && git rev-parse -q --verify "refs/tags/$PREVIOUS_VERSION" >/dev/null; then
+            args+=(--notes-start-tag "$PREVIOUS_VERSION")
+          fi
+          if [[ "$VERSION" == *-* ]]; then
+            args+=(--prerelease --latest=false)
+          else
+            args+=(--latest)
+          fi
+          gh release create "$VERSION" "${args[@]}"

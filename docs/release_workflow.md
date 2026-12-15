@@ -36,8 +36,8 @@ Existing tags use the `0.3.1` style without a `v` prefix, so this workflow keeps
 2. Update `VERSION` to the target release number on that release train branch.
 3. Branch feature or fix work from the release train branch using regular names such as `feature/<topic>` or `fix/<topic>`, then merge those branches back into the release train branch.
 4. Merge the release train branch into `develop` and use CI / format / review on `develop` as the final validation stage.
-5. When `develop` is green, open and merge a `develop -> main` pull request.
-6. After the merge into `main`, `release-tag.yml` detects the `VERSION` change and creates the matching tag if it does not already exist.
+5. When `develop` is green, open a `develop -> main` pull request titled `Release x.y.z`. Use descriptive titles for individual PRs and list the included PRs and compatibility notes in the release PR.
+6. After the merge into `main`, `release-tag.yml` creates the annotated tag and publishes a GitHub Release with generated notes. Prereleases use GitHub's pre-release status.
 
 ## Beta / Pre-release Outlook
 
