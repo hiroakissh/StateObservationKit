@@ -287,11 +287,11 @@ struct TaskViewProjection {
 - ボタン操作などのユーザー入力は `TaskScreenModel.send(_:)` に集約し、View から reducer や repository へ直接触れない形を保ちます。
 
 ```swift
-// TaskRepositoryImpl はアプリ側で用意した TaskRepository 準拠の型です。
-let model = TaskScreenModel(useCase: .init(repository: TaskRepositoryImpl()))
-TaskView(
-    model: model
-)
+// アプリ側の TaskRepository 実装を画面の組み立て時に注入します。
+@MainActor
+func makeTaskView(repository: any TaskRepository) -> TaskView {
+    TaskView(model: TaskScreenModel(useCase: TaskUseCase(repository: repository)))
+}
 ```
 
 - SwiftUI sample でも同様に、View は ScreenModel の `send(_:)` を呼び、ScreenModel が `ObservationDrivenStateMachine` と UseCase を仲介します。
@@ -301,7 +301,10 @@ TaskView(
 フォームの値そのものを state に保持している場合は、`binding(_:send:)` を使って SwiftUI の `Binding` を Action へ変換できます。
 
 ```swift
-struct EditorState: Equatable, Sendable {
+import StateObservationKit
+import SwiftUI
+
+struct EditorState: StateType {
     var draftTitle = ""
 }
 
@@ -309,19 +312,23 @@ enum EditorAction: ActionType {
     case titleChanged(String)
 }
 
-let machine = ObservationDrivenStateMachine<EditorState, EditorAction>(
-    initial: EditorState()
-) { state, action in
-    switch action {
-    case .titleChanged(let title):
-        state.draftTitle = title
+struct TitleEditorView: View {
+    @State private var machine = ObservationDrivenStateMachine<EditorState, EditorAction>(
+        initial: EditorState()
+    ) { state, action in
+        switch action {
+        case .titleChanged(let title):
+            state.draftTitle = title
+        }
+    }
+
+    var body: some View {
+        TextField(
+            "Title",
+            text: machine.binding(\.draftTitle, send: EditorAction.titleChanged)
+        )
     }
 }
-
-TextField(
-    "Title",
-    text: machine.binding(\.draftTitle, send: EditorAction.titleChanged)
-)
 ```
 
 ## 6. Observation の観測と開発用 Debug Overlay
@@ -329,6 +336,8 @@ TextField(
 Observation 系 Machine の Action lifecycle を追跡する場合は、`ObservationTraceRecorder` と `ObservationTraceLogger` を init 時に渡します。
 
 ```swift
+import StateObservationKit
+
 let recorder = ObservationTraceRecorder<FormSubmissionState, FormSubmissionAction>()
 let logger = ObservationTraceLogger { message in
     print("[Task] \(message)")
