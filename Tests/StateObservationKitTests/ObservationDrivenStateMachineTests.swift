@@ -339,14 +339,20 @@ final class ObservationDrivenStateMachineTests: XCTestCase {
     @MainActor
     func testFormSubmissionScreenModelUsesInjectedUseCaseAndCommitsFollowUp() async {
         let useCase = RecordingFormSubmissionUseCase()
+        let machine = ObservationDrivenStateMachineMock<FormSubmissionState, FormSubmissionAction>(
+            initial: .idle,
+            canSend: FormSubmissionExample.canSend,
+            reducer: FormSubmissionExample.reduce
+        )
         let model = FormSubmissionScreenModel(
+            machine: machine,
             environment: FormSubmissionEnvironment(useCase: useCase)
         )
         let draft = FormSubmissionDraft(title: "Hello", body: "World")
 
-        _ = await model.sendAndWait(.start)
-        _ = await model.sendAndWait(.titleChanged(draft.title))
-        _ = await model.sendAndWait(.bodyChanged(draft.body))
+        model.send(.start)
+        model.send(.titleChanged(draft.title))
+        model.send(.bodyChanged(draft.body))
         let finalState = await model.sendAndWait(.submit)
 
         XCTAssertEqual(finalState, .submitted(draft))
@@ -373,6 +379,51 @@ final class ObservationDrivenStateMachineTests: XCTestCase {
         }
         XCTAssertEqual(submittedDraft, draft)
         XCTAssertFalse(message.isEmpty)
+    }
+
+    @MainActor
+    func testFormSubmissionUsesLatestQueuedEditAndRejectsDuplicateSubmission() async {
+        let useCase = RecordingFormSubmissionUseCase()
+        let model = FormSubmissionScreenModel(
+            environment: FormSubmissionEnvironment(useCase: useCase)
+        )
+        let draft = FormSubmissionDraft(title: "Updated", body: "World")
+
+        await model.sendAndWait(.start)
+        await model.sendAndWait(.titleChanged("Original"))
+        await model.sendAndWait(.bodyChanged(draft.body))
+        model.send(.titleChanged(draft.title))
+        let finalState = await model.sendAndWait(.submit)
+        await model.sendAndWait(.submit)
+
+        XCTAssertEqual(finalState, .submitted(draft))
+        let submittedDrafts = await useCase.submittedDrafts
+        XCTAssertEqual(submittedDrafts, [draft])
+    }
+
+    @MainActor
+    func testTimerExampleKeepsTickerInSyncWithAcceptedState() async {
+        let model = TimerExampleScreenModel(duration: 3)
+
+        await model.send(.resume)
+        XCTAssertNil(model.timerTask)
+
+        await model.send(.start(duration: 3))
+        let originalTicker = model.timerTask
+        XCTAssertNotNil(originalTicker)
+        await model.send(.start(duration: 3))
+        XCTAssertEqual(originalTicker?.isCancelled, false)
+
+        await model.send(.pause)
+        XCTAssertEqual(originalTicker?.isCancelled, true)
+        XCTAssertNil(model.timerTask)
+        await model.send(.start(duration: 3))
+        XCTAssertNil(model.timerTask)
+
+        await model.send(.resume)
+        XCTAssertNotNil(model.timerTask)
+        await model.send(.reset)
+        XCTAssertNil(model.timerTask)
     }
 
     @MainActor
