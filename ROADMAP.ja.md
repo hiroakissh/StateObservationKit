@@ -4,6 +4,10 @@
 
 このロードマップは、2026年を通じた StateObservationKit の目指す方向を示すものです。厳密なリリース契約ではなく、プロジェクトの進行方向と設計思想を共有するための文書として位置付けます。
 
+## 1.0.0 への計画
+
+[統合契約](docs/v1/contract.ja.md) と [GitHub の実行計画 #35](https://github.com/hiroakissh/StateObservationKit/issues/35) が 1.0 の基準です。Foundation (#36–#37)、Alpha (#38–#47)、Beta、RC、Stable の順に、検証結果とレビューで進行を判定します。Foundation は必要時のみ `0.4.1` を出します。版候補は `0.5.0-alpha.1` → `0.6.0-beta.1` → `1.0.0-rc.1` → `1.0.0` です。各段階のレビュー、Go/No-Go、公開後の振り返りは統合契約に従います。 以下の四半期別計画は 0.x の背景です。
+
 ## Vision
 
 StateObservationKit は、SwiftUI 向けの state-driven application architecture を導入することを目指します。

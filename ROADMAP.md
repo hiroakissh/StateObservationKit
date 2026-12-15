@@ -4,6 +4,10 @@
 
 This roadmap describes the intended direction of StateObservationKit through 2026. It is meant to communicate project direction and design philosophy, not a strict release contract.
 
+## Path to 1.0.0
+
+The [integrated contract](docs/v1/contract.ja.md) and [tracking plan #35](https://github.com/hiroakissh/StateObservationKit/issues/35) govern 1.0. Foundation (#36–#37), Alpha (#38–#47), Beta, RC, and Stable each advance on review and validation evidence. Foundation may publish `0.4.1` if warranted. Candidate versions are `0.5.0-alpha.1` → `0.6.0-beta.1` → `1.0.0-rc.1` → `1.0.0`. Follow the contract for review, Go/No-Go, and the post-release retrospective. The quarterly plan below describes the 0.x background.
+
 ## Vision
 
 StateObservationKit aims to introduce a state-driven application architecture for SwiftUI.

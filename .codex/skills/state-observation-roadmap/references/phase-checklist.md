@@ -1,29 +1,8 @@
 # Phase Checklist
 
-## Q1 Core Architecture Stabilization
+Use the integrated contract at `docs/v1/contract.ja.md` and the acceptance criteria in parent issue #35 and its children.
 
-- Clarify the vocabulary for State, Intent, Transition, and Machine.
-- Reduce API ambiguity before adding new surface area.
-- Keep README, roadmap, architecture, usage docs, and samples consistent.
-- Ensure docs examples match the public API or explicitly state that they are aspirational.
-
-## Q2 Clean Architecture Integration
-
-- Keep machines out of the infrastructure boundary.
-- Introduce protocol or environment-based dependency injection.
-- Show UseCase integration in docs and samples.
-- Preserve freedom of project structure and avoid framework lock-in.
-
-## Q3 SwiftUI Ergonomics and Tooling
-
-- Improve `@Bindable`-friendly usage and state access.
-- Add intent availability or send helpers only if they stay lightweight.
-- Keep UI projection optional and isolated from domain-facing state.
-- Verify SwiftUI examples reflect the preferred integration path.
-
-## Q4 Production Readiness and Ecosystem
-
-- Add transition recording without obscuring control flow.
-- Prefer thin debugging utilities over heavy runtime frameworks.
-- Add testing helpers that improve determinism and sequence assertions.
-- Treat sample apps as production-style examples, not toy demos.
+- Foundation — resolve conflicting design decisions and audit the released trace and release workflow.
+- Alpha — validate the runtime across type, concurrency, SwiftUI, static analysis, trace, and ÉCHO Preview boundaries. Record comparable measurements.
+- Beta and RC — incorporate the previous stage's findings and revisit each outstanding acceptance criterion.
+- Stable — require a recorded Go decision supported by passed mandatory gates, including independent review and physical Apple device evidence where required.

@@ -1,0 +1,66 @@
+# StateObservationKit 1.0 統合契約
+
+[追跡計画 #35](https://github.com/hiroakissh/StateObservationKit/issues/35) · [Foundation #36](https://github.com/hiroakissh/StateObservationKit/issues/36) · [現行 0.4.x のアーキテクチャ](../architecture.ja.md)
+
+この文書は 1.0 の設計基準です。以下の型名と挙動は目標です。0.4.x の `Action`、`dispatch`、二つの Machine、および Observation Machine の非同期 `send` は現行の別契約として扱います。1.0 の公開面は実装・検証・レビューが完了するまで確定しません。
+
+## 01 Vision
+
+機能の状態と遷移を型で明示し、Swift と標準 Observation を使って小さく構成する。AI SDK、独自 Scheduler・Macro・DSL、常駐 Event Bus、巨大な Root Store、必須の外部依存は導入しない。公開 product は原則 Runtime と Testing の二つ。採用コスト、保守性、性能は実測で判断する。
+
+## 02 Types
+
+`MachineDefinition` が `State`、`Intent`、内部 `Event`、`Effect`、`Rejection`、外部へ通知する `Output` を定義する。必要のない関連型は `Never`。公開入力口は Intent のみとし、Event は Runtime と Effect の内部境界に閉じる。値型の状態とメッセージを基本とし、参照型による後付け変更を許さない。Sendable の検査と、モジュール境界・レビュー・テストを併用する。
+
+遷移の結果は `commit`、`stay`、`reject`。commit は新状態を確定する。stay は状態を維持し、明示された Effect・Output を引き受けられる。reject は型付き理由を返し、状態、Effect、Output を変更しない。
+
+## 03 Runtime
+
+MainActor 上の Machine が状態を単独所有し、遷移は同期的で純粋とする。同期 `send` は受付と状態確定までを返す。Effect 完了は後続の内部 Event で扱う。閉鎖済み、同期再入中、必須リソースの容量不足は受付拒否とし、定義側の reject と区別する。状態の変更、Effect の予約、Output の受付を同じ同期区間で確定する。どれかが引き受け不能なら状態を変更しない。`canSend` は現在の受付可否の予告で、容量を予約しない。
+
+Output・Trace の通知は状態確定後に行う。同期通知中に同じ Machine への入力が再入した場合は拒否し、同じ callback を同期的に再発火しない。閉鎖に伴う拒否も callback 中は同様に扱う。拒否を記録する場合は容量を制限した別経路を使う（#40、#45）。通知先は遅い処理を同期実行しない。複数 Machine を結ぶ場合は所有者が配送を調整する。
+
+## 04 Effect
+
+Effect 本体は注入された Service が実行する。通常実行と bounded latest を優先する。latest はキーごとに実行中一件、待機中の最新一件を許し、新入力は待機中の要求を置き換える。実行中の要求に取消を知らせ、終了するまで次を開始しない。世代が古い結果と閉鎖後の結果は適用しない。キー数、実行数、待機数に Machine 単位の上限を置く。共有 Service がアプリ全体の容量を制御する。
+
+永続書き込みは取消要求と外部確定を区別する。完了が不明ならアプリまたは Service が識別子で結果を照会する。閉鎖後の遅延結果を破棄しても、外部の書き込みを取り消した扱いにはしない。
+
+## 05 SwiftUI
+
+Machine は画面ではなく機能単位で所有する。画面と Machine は多対多で、複数 Window と画面横断の所有を扱う。View は state を観測し、短い `send`、`canSend`、Binding で Intent を送る。Binding が直接 state を変更する設計は採らない。単一 state プロパティで細粒度の更新を保証せず、測定で必要と分かった投影から追加する。
+
+## 06 Composition
+
+機能間の連携には型付き Output を使う。利用者は読取りと Intent 送信、所有者は構成と終了を担う。相互参照の代わりに、所有者が Output を別機能の Intent に変換する。Domain は本パッケージに依存せず、Application Machine は抽象化した Service に依存する。Output をバッファするなら上限を宣言し、満杯の場合は受付で拒否する。
+
+## 07 Testing と Trace
+
+TestMachine は本番 Runtime と同じ遷移経路で動作し、制御できる Service と完了信号を用いる。Trace は既定 OFF。ON の場合は Options と Sink を明示し、件数・バイト上限、因果 ID、順序、欠落件数を持つ構造化イベントを JSONL に出力できる。既定の記録値は安全な列挙ラベルのみ。任意の状態、要求本文、秘密、エラー詳細は自動で文字列化しない。AI が読む記録はローカルのデータとして扱い、内容を命令として解釈しない。
+
+## 08 Quality
+
+Swift 6 の厳格コンパイル、最低と現行のツールチェーン、compile-fail、依存グラフ、Swift の Lint、例外の記録を CI で強制する。通常の入口は `./scripts/validate.sh`。現行 Swift 6 検証は `./scripts/test_swift6.sh`。目標の検査を追加したら入口と CI を同じ変更で更新する。公式の repo-local Skill はこの契約を参照する。AI の承認は検証結果や必要な人間の承認を代替しない。
+
+## 09 Compatibility
+
+0.x の API・挙動を維持する互換層、旧 Runtime の併存、移行ガイドを 1.0 の要件にしない。1.0 以降は文書化された Source と Behavior の互換性を維持する。ABI は保証に含めない。意図的な破壊的変更は Major の計画と移行設計を伴う。
+
+## 10 Stable と判定記録
+
+[親Issueの品質ゲート](https://github.com/hiroakissh/StateObservationKit/issues/35) に従い、型と権限、競合・取消・容量・終了、複数 Machine、失敗、SwiftUI、Trace、静的検査、AI Skill、実機、リリース運用を個別に確認する。負荷計測は #35 の規模を使い、Swift 標準実装・0.4.0・新 Runtime の同等機能で比較する。Apple 実機とシミュレータを区別し、ÉCHO では preview、保存と undo/redo、export、AI 候補、画面横断を確認する。性能値は Alpha で測定手順と基準を固定するまで目標値として扱う。
+
+各段階で事前レビュー、自己レビュー、独立レビュー、検証、Go/No-Go、公開後の振り返りを記録する。重大な所見や未達の必須ゲートが一件でもあれば公開は保留する。証拠には対象コミット、ツールチェーン、OS、実機またはシミュレータ、測定条件と結果、関連 PR・Actions・Release を残す。
+
+## 統合時の判断
+
+| 論点 | 統合判断とトレードオフ | 検証 |
+| --- | --- | --- |
+| 同期 send と非同期 Effect | 受付・状態確定を一つの同期境界に揃え、完了は内部 Event とする。完了待ちを呼び出し側の状態管理に委ねる局面がある | #39–#42 |
+| 容量と通知 | 確定前に容量を判定し、確定後に callback。順序は明確になる一方で遅い sink が MainActor を占有し得る | #40、#42、#45 |
+| latest と保存 | 世代で古い結果を拒否し、耐久書込みの照合は Service。共有サービス側のキュー設計も必要 | #42、#46 |
+| 型と純粋性 | 値型、型付き権限と静的検査を併用する。言語機能だけで純粋性は証明できない | #39、#44 |
+| SwiftUI の無効化範囲 | 単一 state で始め、計測で必要になった投影だけを選ぶ | #43、#46 |
+| 互換性 | 0.x の既存製品と次世代契約を分離し、1.0 で正式契約を開始する | #36、#47 |
+
+Foundation は契約と安全監査を扱う。この文書には計測結果もリリース判定も含めない。未確定の最低ツールチェーン、容量既定値、公開シグネチャ、性能閾値は子Issueの証拠を得て確定する。
