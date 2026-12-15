@@ -53,7 +53,7 @@ Mac 向けの [IdleProbe](../../Tools/AlphaIdleProbe/Sources/IdleProbe/main.swif
 probe_package=Tools/AlphaIdleProbe
 swift build --package-path "$probe_package" -c release
 probe_bin="$(swift build --package-path "$probe_package" -c release --show-bin-path)/IdleProbe"
-"$probe_bin"
+for trial in 1 2 3 4 5; do "$probe_bin"; done
 xcrun xctrace record --template 'Swift Concurrency' --output idle.trace --time-limit 7s --launch -- "$probe_bin" --hold
 xcrun xctrace record --template 'Swift Concurrency' --output control.trace --time-limit 7s --launch -- "$probe_bin" --positive-control
 xcrun xctrace export --input idle.trace --xpath '/trace-toc/run/data/table[@schema="SwiftTaskStateTable"]'

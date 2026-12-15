@@ -54,7 +54,9 @@ func measure(hold: Bool, positiveControl: Bool) {
         let retained = liveBytes()
         precondition(owners.count == count && owners.last?.state == count - 1)
         if (hold || positiveControl) && count == 1000 {
-            holdPopulation(withPositiveControl: positiveControl)
+            withExtendedLifetime(owners) {
+                holdPopulation(withPositiveControl: positiveControl)
+            }
         }
         owners.removeAll(keepingCapacity: false)
         let released = liveBytes()
