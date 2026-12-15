@@ -7,6 +7,7 @@ import StateObservationKit
 import XCTest
 
 final class AlphaBaselineTests: XCTestCase {
+    #if !SOK_BASELINE_LEGACY
     @MainActor
     func testSeededInputIsolation() async {
         for seed in 1...100 {
@@ -59,6 +60,8 @@ final class AlphaBaselineTests: XCTestCase {
     }
     #endif
 
+    #endif
+
     @MainActor
     func testComparableStateUpdateLatency() async throws {
         guard ProcessInfo.processInfo.environment["SOK_ALPHA_BASELINE"] == "1" else {
@@ -71,24 +74,30 @@ final class AlphaBaselineTests: XCTestCase {
 
         for count in [1, 10, 100, 1_000] {
             var plain = Array(repeating: 0, count: count)
-            let legacy = (0..<count).map { _ in
+            #if SOK_BASELINE_LEGACY
+            let owners = (0..<count).map { _ in
                 ObservationDrivenStateMachine<Int, Int>(initial: 0, reducer: { value, delta in value += delta })
             }
-            let candidate = (0..<count).map { _ in Machine(definition: Counter(), initial: 0) }
+            let runtime = "legacy"
+            #else
+            let owners = (0..<count).map { _ in Machine(definition: Counter(), initial: 0) }
+            let runtime = "candidate"
+            #endif
 
             // Exercise each population before collecting samples.
             for index in 0..<count {
                 plain[index] += 1
-                await legacy[index].send(1)
-                candidate[index].send(1)
+                #if SOK_BASELINE_LEGACY
+                await owners[index].send(1)
+                #else
+                owners[index].send(1)
+                #endif
             }
 
             var standardSamples: [UInt64] = []
-            var legacySamples: [UInt64] = []
-            var currentSamples: [UInt64] = []
+            var runtimeSamples: [UInt64] = []
             standardSamples.reserveCapacity(inputs * repetitions)
-            legacySamples.reserveCapacity(inputs * repetitions)
-            currentSamples.reserveCapacity(inputs * repetitions)
+            runtimeSamples.reserveCapacity(inputs * repetitions)
             for _ in 0..<repetitions {
                 for input in 0..<inputs {
                     let index = input % count
@@ -99,19 +108,16 @@ final class AlphaBaselineTests: XCTestCase {
                 for input in 0..<inputs {
                     let index = input % count
                     let start = clock().uptimeNanoseconds
-                    await legacy[index].send(1)
-                    legacySamples.append(clock().uptimeNanoseconds - start)
-                }
-                for input in 0..<inputs {
-                    let index = input % count
-                    let start = clock().uptimeNanoseconds
-                    candidate[index].send(1)
-                    currentSamples.append(clock().uptimeNanoseconds - start)
+                    #if SOK_BASELINE_LEGACY
+                    await owners[index].send(1)
+                    #else
+                    owners[index].send(1)
+                    #endif
+                    runtimeSamples.append(clock().uptimeNanoseconds - start)
                 }
             }
-            XCTAssertEqual(plain, legacy.map(\.state))
-            XCTAssertEqual(plain, candidate.map(\.state))
-            for (name, samples) in [("swift", standardSamples), ("legacy", legacySamples), ("candidate", currentSamples)] {
+            XCTAssertEqual(plain, owners.map(\.state))
+            for (name, samples) in [("swift", standardSamples), (runtime, runtimeSamples)] {
                 let ordered = samples.sorted()
                 let p95 = ordered[(ordered.count * 95 + 99) / 100 - 1]
                 let p99 = ordered[(ordered.count * 99 + 99) / 100 - 1]
@@ -121,6 +127,7 @@ final class AlphaBaselineTests: XCTestCase {
     }
 }
 
+#if !SOK_BASELINE_LEGACY
 private struct Counter: MachineDefinition {
     func transition(
         from state: Int,
@@ -132,3 +139,4 @@ private struct Counter: MachineDefinition {
         }
     }
 }
+#endif
