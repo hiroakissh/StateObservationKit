@@ -56,6 +56,8 @@ final class MachineEffectQueue<Definition: MachineDefinition> {
     private var waiting = 0
     private var nextID: UInt64 = 0
     private var closed = false
+    private var idleWaiters: [UInt64: CheckedContinuation<Bool, Never>] = [:]
+    private var nextWaiterID: UInt64 = 0
 
     init(configuration: MachineEffectConfiguration<Definition>) {
         self.configuration = configuration
@@ -106,9 +108,28 @@ final class MachineEffectQueue<Definition: MachineDefinition> {
         }
     }
 
-    func waitForIdle() async {
-        while let job = running.values.first?.job {
-            await job.value
+    var isIdle: Bool { running.isEmpty }
+
+    func waitForIdle() async -> Bool {
+        guard !Task.isCancelled else { return false }
+        if running.isEmpty { return true }
+
+        nextWaiterID &+= 1
+        let id = nextWaiterID
+        return await withTaskCancellationHandler {
+            await withCheckedContinuation { continuation in
+                if Task.isCancelled {
+                    continuation.resume(returning: false)
+                } else if running.isEmpty {
+                    continuation.resume(returning: true)
+                } else {
+                    idleWaiters[id] = continuation
+                }
+            }
+        } onCancel: {
+            Task { @MainActor in
+                self.idleWaiters.removeValue(forKey: id)?.resume(returning: false)
+            }
         }
     }
 
@@ -128,12 +149,23 @@ final class MachineEffectQueue<Definition: MachineDefinition> {
         result: Definition.Event?,
         deliver: @escaping @MainActor @Sendable (Definition.Event) -> Void
     ) {
-        guard let active = running.removeValue(forKey: slot), !closed else { return }
+        guard let active = running.removeValue(forKey: slot) else { return }
+        defer { notifyIdleWaiters() }
+        guard !closed else { return }
         if let replacement = active.replacement {
             waiting -= 1
             start(replacement, slot: slot)
         } else if let result {
             deliver(result)
+        }
+    }
+
+    private func notifyIdleWaiters() {
+        guard running.isEmpty else { return }
+        let completed = idleWaiters
+        idleWaiters.removeAll()
+        for waiter in completed.values {
+            waiter.resume(returning: true)
         }
     }
 }

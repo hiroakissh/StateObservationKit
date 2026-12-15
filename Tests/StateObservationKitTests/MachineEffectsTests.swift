@@ -77,6 +77,56 @@ final class MachineEffectsTests: XCTestCase {
     }
 
     @MainActor
+    func testDeadlineReturnsWhileUncooperativeServiceIsStillRunning() async {
+        let started = expectation(description: "effect starts")
+        let service = ControlledService(starts: [1: started])
+        let owner = makeMachine(service)
+        let test = TestMachine(machine: owner)
+
+        XCTAssertEqual(test.send(.request(1, key: 1)).receipt, .committed)
+        guard await XCTWaiter.fulfillment(of: [started], timeout: 5) == .completed else {
+            owner.close()
+            await service.finishAll()
+            return XCTFail("Effect did not start")
+        }
+
+        let expired = await test.waitForEffects(until: .now)
+        XCTAssertEqual(expired, .timedOut)
+
+        let sibling = Task {
+            await test.waitForEffects(until: ContinuousClock.now.advanced(by: .seconds(10)))
+        }
+        let deadlineReturned = expectation(description: "deadline returns before releasing the service")
+        let wait = Task {
+            let result = await test.waitForEffects(until: ContinuousClock.now.advanced(by: .milliseconds(50)))
+            deadlineReturned.fulfill()
+            return result
+        }
+        guard await XCTWaiter.fulfillment(of: [deadlineReturned], timeout: 5) == .completed else {
+            owner.close()
+            await service.finishAll()
+            _ = await wait.value
+            _ = await sibling.value
+            return XCTFail("The test driver waited for an uncooperative service after its deadline")
+        }
+
+        let timeout = await wait.value
+        XCTAssertEqual(timeout, .timedOut)
+        XCTAssertEqual(owner.state, .requested(1))
+
+        await service.finish(1, with: .finished(1))
+        let drained = await test.waitForEffects(until: ContinuousClock.now.advanced(by: .seconds(5)))
+        XCTAssertEqual(drained, .idle)
+        let siblingResult = await sibling.value
+        XCTAssertEqual(siblingResult, .idle)
+        XCTAssertEqual(owner.state, .finished(1))
+        let cancellations = await service.cancellations
+        XCTAssertTrue(cancellations.isEmpty)
+        let idle = await test.waitForEffects(until: .now)
+        XCTAssertEqual(idle, .idle)
+    }
+
+    @MainActor
     func testTenThousandLatestInputsStayBoundedAcrossKeys() async {
         let first = expectation(description: "first key is active")
         let second = expectation(description: "second key is active")
