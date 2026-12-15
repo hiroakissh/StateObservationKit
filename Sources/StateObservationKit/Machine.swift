@@ -23,6 +23,7 @@ private final class MachineTraceState {
     private let machine = UUID()
     private let options: MachineTraceOptions
     private var sequence: UInt64 = 0
+    private(set) var failures = 0
 
     init(_ options: MachineTraceOptions) { self.options = options }
 
@@ -32,7 +33,11 @@ private final class MachineTraceState {
     }
 
     func emit(sequence: UInt64, cause: UInt64?, outcome: MachineTraceRecord.Outcome) {
-        try? options.sink(.init(machine: machine, label: options.label, sequence: sequence, cause: cause, outcome: outcome))
+        do {
+            try options.sink(.init(machine: machine, label: options.label, sequence: sequence, cause: cause, outcome: outcome))
+        } catch {
+            failures += 1
+        }
     }
 }
 
@@ -67,6 +72,10 @@ public final class Machine<Definition: MachineDefinition> {
         self.effects = effects.map(MachineEffectQueue.init(configuration:))
         self.output = output
     }
+
+    /// Number of enabled trace sink calls that threw. This count does not
+    /// include events evicted by a recorder's retention budget.
+    public var traceSinkFailureCount: Int { trace?.failures ?? 0 }
 
     /// Exposes read and intent permissions without transferring lifecycle ownership.
     public func session() -> MachineSession<Definition> {

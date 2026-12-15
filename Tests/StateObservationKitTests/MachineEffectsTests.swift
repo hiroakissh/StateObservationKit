@@ -8,11 +8,12 @@ import XCTest
 
 final class MachineEffectsTests: XCTestCase {
     @MainActor
-    func testLatestRetainsOneReplacementAndRejectsGlobalOverflowBeforeCommit() async {
+    func testLatestRetainsOneReplacementAndRejectsGlobalOverflowBeforeCommit() async throws {
         let firstStarted = expectation(description: "original request starts")
         let latestStarted = expectation(description: "latest replacement starts")
         let service = ControlledService(starts: [1: firstStarted, 3: latestStarted])
-        let owner = makeMachine(service)
+        let trace = MachineTraceRecorder(maxRecords: 16, maxBytes: 4_096)
+        let owner = makeMachine(service, trace: .init(label: 5, sink: trace.record))
         let test = TestMachine(machine: owner)
 
         XCTAssertEqual(test.send(.request(1, key: 1)).receipt, .committed)
@@ -44,6 +45,11 @@ final class MachineEffectsTests: XCTestCase {
         let cancellations = await service.cancellations
         XCTAssertEqual(cancellations, [1])
         XCTAssertEqual(owner.state, .failed(3))
+        let records = try trace.jsonLines().split(separator: 0x0a).map {
+            try JSONDecoder().decode(MachineTraceRecord.self, from: Data($0))
+        }
+        XCTAssertEqual(records.last?.cause, 3)
+        XCTAssertEqual(records.compactMap(\.cause), [3])
     }
 
     @MainActor
@@ -139,7 +145,7 @@ final class MachineEffectsTests: XCTestCase {
     #endif
 
     @MainActor
-    private func makeMachine(_ service: ControlledService) -> Machine<EffectSpec> {
+    private func makeMachine(_ service: ControlledService, trace: MachineTraceOptions? = nil) -> Machine<EffectSpec> {
         Machine(
             definition: EffectSpec(),
             initial: .idle,
@@ -147,7 +153,8 @@ final class MachineEffectsTests: XCTestCase {
                 limits: .init(running: 1, waiting: 1),
                 policy: { .latest($0.key) },
                 run: { await service.run($0.id) }
-            )
+            ),
+            trace: trace
         )
     }
 }
