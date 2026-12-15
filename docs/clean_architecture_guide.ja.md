@@ -98,6 +98,8 @@ _ = await model.sendAndWait(.bodyChanged("Body"))
 let finalState = await model.sendAndWait(.submit)
 ```
 
+フォームの入力は受付順に処理されるため、送信には先に受け付けた編集が反映されます。ScreenModel のテストでは `FormSubmissionScreenModel(machine:environment:)` に Machine のテストダブルを渡せます。
+
 `FormSubmissionScreenModel.send(_:)` は UI 用の fire-and-forget 入口、`sendAndWait(_:)` は UseCase の結果を follow-up Action に変換し、完了した State を返す orchestration 入口です。実装は同梱の `FormSubmissionScreenModel` を参照してください。
 
 ## 4. TransitionDrivenStateMachine を使う場合

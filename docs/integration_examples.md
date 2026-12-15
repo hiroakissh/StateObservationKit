@@ -8,7 +8,7 @@ StateObservationKit を既存のアプリ基盤に組み合わせる際のヒン
 - `FormSubmissionEnvironment` は composition root から UseCase を受け取り、`FormSubmissionScreenModel` に渡します。ScreenModel や StateMachine 内で live Infrastructure を生成しません。
 - `FormSubmissionExample.reduce` は pure reducer であり、`FormSubmissionExample.canSend` と組み合わせて入力可能性を明示します。
 - `FormSubmissionScreenModel.sendAndWait(_:)` は UseCase の結果を `.succeeded` / `.failed` に変換する await 可能な orchestration 入口です。View では fire-and-forget の `send(_:)` を使えます。
-- Preview とテストでは `InMemoryFormSubmissionUseCase` または `FormSubmissionUseCaseProtocol` の mock を渡し、live な副作用から状態遷移を分離します。
+- Preview とテストでは `InMemoryFormSubmissionUseCase` または `FormSubmissionUseCaseProtocol` の mock を渡し、live な副作用から状態遷移を分離します。ScreenModel の orchestration をテストするときは `FormSubmissionScreenModel(machine:environment:)` に Machine の mock を渡せます。
 
 詳細な責務分担と composition root の作り方は [Clean Architecture 統合ガイド](clean_architecture_guide.ja.md) を参照してください。
 

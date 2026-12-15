@@ -151,13 +151,33 @@ import Observation
 /// Application-layer example showing a protocol-injected use case around a machine.
 public final class FormSubmissionScreenModel {
     @ObservationIgnored
-    private let machine: ObservationDrivenStateMachine<FormSubmissionState, FormSubmissionAction>
+    private let stateProvider: @MainActor () -> FormSubmissionState
+    @ObservationIgnored
+    private let canSendAction: @MainActor (FormSubmissionAction) -> Bool
+    @ObservationIgnored
+    private let sendAction: @MainActor (FormSubmissionAction) async -> FormSubmissionState
     @ObservationIgnored
     private let useCase: any FormSubmissionUseCaseProtocol
+    @ObservationIgnored
+    private var pendingTransition: Task<TransitionResult, Never>?
 
-    public init(environment: FormSubmissionEnvironment = .preview) {
+    private struct TransitionResult {
+        var state: FormSubmissionState
+        var submissionDraft: FormSubmissionDraft? = nil
+    }
+
+    public init<Machine: ObservationStateMachineType>(
+        machine: Machine,
+        environment: FormSubmissionEnvironment
+    ) where Machine.State == FormSubmissionState, Machine.Action == FormSubmissionAction {
+        self.stateProvider = { machine.state }
+        self.canSendAction = { machine.canSend($0) }
+        self.sendAction = { await machine.send($0) }
         self.useCase = environment.useCase
-        self.machine = ObservationDrivenStateMachine(
+    }
+
+    public convenience init(environment: FormSubmissionEnvironment = .preview) {
+        let machine = ObservationDrivenStateMachine<FormSubmissionState, FormSubmissionAction>(
             initial: .idle,
             canSend: { state, action in
                 FormSubmissionExample.canSend(state: state, action: action)
@@ -166,59 +186,71 @@ public final class FormSubmissionScreenModel {
                 FormSubmissionExample.reduce(state: &state, action: action)
             }
         )
+        self.init(machine: machine, environment: environment)
     }
 
     public var state: FormSubmissionState {
-        machine.state
+        stateProvider()
     }
 
     public func canSend(_ action: FormSubmissionAction) -> Bool {
-        machine.canSend(action)
+        canSendAction(action)
     }
 
-    /// Fire-and-forget UI entry point.
+    /// Fire-and-forget UI entry point. Inputs are queued in call order.
     public func send(_ action: FormSubmissionAction) {
-        Task { [weak self] in
-            _ = await self?.sendAndWait(action)
-        }
+        _ = enqueueInput(action)
     }
 
-    /// Awaitable entry point for orchestration and deterministic tests.
+    /// Waits for this input and, for an accepted submission, its follow-up action.
     @discardableResult
     public func sendAndWait(_ action: FormSubmissionAction) async -> FormSubmissionState {
+        guard let input = enqueueInput(action) else { return state }
+        return await input.value
+    }
+
+    private func enqueueInput(_ action: FormSubmissionAction) -> Task<FormSubmissionState, Never>? {
         switch action {
-        case .submit, .retry:
-            guard canSend(action), let draft = submissionDraft else {
-                return state
-            }
-
-            _ = await machine.send(action)
-            let result = await Result<Void, Error>.catching { @Sendable [useCase] in
-                try await useCase.submit(draft)
-            }
-
-            switch result {
-            case .success:
-                return await machine.send(.succeeded)
-            case .failure(let error):
-                return await machine.send(.failed(error.localizedDescription))
-            }
-
         case .succeeded, .failed:
-            return state
+            return nil
+        case .start, .titleChanged, .bodyChanged, .reset, .submit, .retry:
+            let transition = enqueueTransition(action)
+            return Task { [weak self, useCase] in
+                let result = await transition.value
+                guard let draft = result.submissionDraft else { return result.state }
 
-        case .start, .titleChanged, .bodyChanged, .reset:
-            return await machine.send(action)
+                let followUp: FormSubmissionAction
+                do {
+                    try await useCase.submit(draft)
+                    followUp = .succeeded
+                } catch {
+                    followUp = .failed(error.localizedDescription)
+                }
+
+                guard let self else { return result.state }
+                return await self.enqueueTransition(followUp).value.state
+            }
         }
     }
 
-    private var submissionDraft: FormSubmissionDraft? {
-        switch state {
-        case .editing(let draft), .failed(let draft, _):
-            return draft
-        case .idle, .submitting, .submitted:
-            return nil
+    private func enqueueTransition(_ action: FormSubmissionAction) -> Task<TransitionResult, Never> {
+        let previousTransition = pendingTransition
+        let transition = Task { [stateProvider, canSendAction, sendAction] in
+            _ = await previousTransition?.value
+            switch action {
+            case .submit, .retry:
+                guard canSendAction(action) else { return TransitionResult(state: stateProvider()) }
+                let state = await sendAction(action)
+                if case .submitting(let draft) = state {
+                    return TransitionResult(state: state, submissionDraft: draft)
+                }
+                return TransitionResult(state: state)
+            case .start, .titleChanged, .bodyChanged, .reset, .succeeded, .failed:
+                return TransitionResult(state: await sendAction(action))
+            }
         }
+        pendingTransition = transition
+        return transition
     }
 }
 #endif

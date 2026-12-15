@@ -100,7 +100,8 @@ public final class TimerExampleScreenModel {
     public let traceRecorder: ObservationTraceRecorder<TimerExampleState, TimerExampleAction>
 
     private let duration: Int
-    private var timerTask: Task<Void, Never>?
+    @ObservationIgnored
+    private(set) var timerTask: Task<Void, Never>?
 
     public init(
         duration: Int = 25,
@@ -138,24 +139,20 @@ public final class TimerExampleScreenModel {
     public func send(_ action: TimerExampleAction) async -> TimerExampleState {
         let committedState = await machine.send(action)
 
-        switch action {
-        case .start, .resume:
-            startTicker()
-        case .pause, .reset:
+        switch state {
+        case .running:
+            if timerTask == nil {
+                startTicker()
+            }
+        case .idle, .paused, .completed:
             timerTask?.cancel()
             timerTask = nil
-        case .tick:
-            if case .completed = committedState {
-                timerTask?.cancel()
-                timerTask = nil
-            }
         }
 
         return committedState
     }
 
     private func startTicker() {
-        timerTask?.cancel()
         timerTask = Task { @MainActor [weak self] in
             while !Task.isCancelled {
                 do {
@@ -164,7 +161,7 @@ public final class TimerExampleScreenModel {
                     return
                 }
 
-                guard let self else { return }
+                guard !Task.isCancelled, let self else { return }
                 let state = await self.send(.tick)
                 if case .completed = state {
                     return

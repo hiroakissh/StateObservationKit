@@ -33,6 +33,8 @@ let environment = FormSubmissionEnvironment(
 let model = FormSubmissionScreenModel(environment: environment)
 ```
 
+To test orchestration, pass a machine double to `FormSubmissionScreenModel(machine:environment:)`. Form inputs are queued in call order, so a submit action sees edits that were already queued.
+
 The machine should own state transitions, not side effects. Use a pure reducer for Observation-driven flows:
 
 ```swift
