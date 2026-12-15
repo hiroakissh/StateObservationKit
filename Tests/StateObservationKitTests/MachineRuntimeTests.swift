@@ -1,3 +1,7 @@
+import Foundation
+#if canImport(Observation)
+import Observation
+#endif
 import StateObservationKit
 import XCTest
 
@@ -34,6 +38,33 @@ final class MachineRuntimeTests: XCTestCase {
         XCTAssertTrue(owner.canSend(.increment))
         XCTAssertEqual(owner.state, 2)
     }
+
+    #if canImport(Observation)
+    @MainActor
+    func testObservationNotifiesCommitAndExplicitCloseButNotRejectedInput() async {
+        let owner = Machine(definition: Spec(), initial: 0)
+        let session = owner.session()
+        let changes = ChangeProbe()
+        withObservationTracking {
+            _ = session.state
+        } onChange: {
+            changes.record()
+        }
+
+        XCTAssertEqual(session.send(.invalid), .rejected(.invalid))
+        XCTAssertEqual(changes.count, 0)
+        XCTAssertEqual(session.send(.increment), .committed)
+        XCTAssertEqual(changes.count, 1)
+
+        withObservationTracking {
+            _ = session.isClosed
+        } onChange: {
+            changes.record()
+        }
+        XCTAssertTrue(owner.close())
+        XCTAssertEqual(changes.count, 2)
+    }
+    #endif
 
     @MainActor
     func testIndependentOwnersAndSharedSessionsAndExplicitClose() async {
@@ -81,3 +112,18 @@ private struct Spec: MachineDefinition {
         }
     }
 }
+
+#if canImport(Observation)
+private final class ChangeProbe: @unchecked Sendable {
+    private let lock = NSLock()
+    private var changes = 0
+
+    var count: Int {
+        lock.withLock { changes }
+    }
+
+    func record() {
+        lock.withLock { changes += 1 }
+    }
+}
+#endif
