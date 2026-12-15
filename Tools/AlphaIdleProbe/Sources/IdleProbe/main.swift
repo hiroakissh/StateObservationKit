@@ -1,5 +1,4 @@
 import Darwin
-import Dispatch
 import Foundation
 import StateObservationKit
 
@@ -33,13 +32,30 @@ func population(_ count: Int) -> [Machine<Counter>] {
 }
 
 @MainActor
-func measure(_ hold: Bool) {
+func holdPopulation(withPositiveControl: Bool) {
+    let deadline = Date().addingTimeInterval(3)
+    var controlRan = false
+    if withPositiveControl {
+        Task { @MainActor in
+            controlRan = true
+        }
+    }
+    let wakeup = Timer(fire: deadline, interval: 0, repeats: false) { _ in }
+    RunLoop.current.add(wakeup, forMode: .default)
+    RunLoop.current.run(until: deadline)
+    precondition(!withPositiveControl || controlRan)
+}
+
+@MainActor
+func measure(hold: Bool, positiveControl: Bool) {
     for count in [1, 10, 100, 1000] {
         let before = liveBytes()
         var owners = population(count)
         let retained = liveBytes()
         precondition(owners.count == count && owners.last?.state == count - 1)
-        if hold && count == 1000 { Thread.sleep(forTimeInterval: 3) }
+        if (hold || positiveControl) && count == 1000 {
+            holdPopulation(withPositiveControl: positiveControl)
+        }
         owners.removeAll(keepingCapacity: false)
         let released = liveBytes()
         print(
@@ -48,13 +64,7 @@ func measure(_ hold: Bool) {
 }
 
 _ = population(32)
-measure(CommandLine.arguments.contains("--hold"))
-
-if CommandLine.arguments.contains("--positive-control") {
-    let finished = DispatchSemaphore(value: 0)
-    Task.detached {
-        try? await Task.sleep(for: .milliseconds(250))
-        finished.signal()
-    }
-    precondition(finished.wait(timeout: .now() + 3) == .success)
-}
+measure(
+    hold: CommandLine.arguments.contains("--hold"),
+    positiveControl: CommandLine.arguments.contains("--positive-control")
+)
