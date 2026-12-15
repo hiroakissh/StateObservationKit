@@ -48,4 +48,28 @@ if run_in_fixture "1.2.3" match-branch "feature/release-1.2.4"; then
   exit 1
 fi
 
+echo "[test-release-version] release decision and bootstrap recovery"
+(
+  cd "$tmp_dir"
+  git init -q
+  git -c user.name=Fixture -c user.email=fixture@example.invalid commit --allow-empty -qm pre-version
+  base="$(git rev-parse HEAD)"
+  printf '2.0.0\n' > VERSION
+  git add VERSION
+  git -c user.name=Fixture -c user.email=fixture@example.invalid commit -qm version
+  ./scripts/release_version.sh release-decision "$base" HEAD | grep -qx 'reason=bootstrap-new-version'
+  git tag 2.0.0 "$base"
+  ./scripts/release_version.sh release-decision "$base" HEAD | grep -qx 'reason=bootstrap-already-tagged'
+  git tag -d 2.0.0 >/dev/null
+  git tag 2.0.0 HEAD
+  ./scripts/release_version.sh release-decision "$base" HEAD | grep -qx 'reason=resume-bootstrap-release'
+  ./scripts/release_version.sh release-decision HEAD HEAD | grep -qx 'reason=unchanged'
+  printf '2.0.1\n' > VERSION
+  ./scripts/release_version.sh release-decision HEAD HEAD | grep -qx 'reason=version-bumped'
+  if ./scripts/release_version.sh release-decision invalid-ref HEAD; then
+    echo "missing previous commit was incorrectly treated as bootstrap" >&2
+    exit 1
+  fi
+)
+
 echo "[test-release-version] all checks passed"

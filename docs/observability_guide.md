@@ -41,14 +41,14 @@ _ = await machine.send(.start)
 
 recorder.snapshot        // ordered lifecycle events
 recorder.acceptedActions // committed actions only
-recorder.stateSequence   // initial state + committed states
+recorder.stateSequence   // baseline + retained committed states
 ```
 
-`ObservationTraceRecorder` is thread-safe and exposes snapshots. Use `snapshot` to inspect rejected work and exact ordering; use `stateSequence` when you only need committed state assertions.
+`ObservationTraceRecorder` is thread-safe and retains the latest 1,024 events by default. Set `capacity:` to configure the event count and read `discardedEventCount` to detect eviction. `stateSequence` starts at the final committed state before the retained window. The typed recorder and handlers carry application values. Keep them local and avoid sensitive payloads. Use `snapshot` to inspect rejected work and exact ordering; use `stateSequence` when you only need committed state assertions.
 
 ## Logger
 
-The application owns the logging destination:
+The application owns the logging destination. Built-in messages contain only the sequence, phase, and queue depth.
 
 ```swift
 let logger = ObservationTraceLogger { message in
@@ -77,7 +77,7 @@ The logger sink runs on the machine's MainActor. Keep it lightweight and hand of
 
 ## Debug overlay
 
-When Observation and SwiftUI are available, show the current state, last Action, reducer phase, and pending count:
+When Observation and SwiftUI are available, show the reducer phase and pending count:
 
 ```swift
 let model = TimerExampleScreenModel()
