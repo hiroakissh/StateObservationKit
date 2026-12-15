@@ -10,6 +10,7 @@ on:
       - develop
       - main
       - feature/release-*
+      - 'codex/alpha-*'
   workflow_dispatch:
 
 permissions:
