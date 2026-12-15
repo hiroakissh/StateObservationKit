@@ -87,8 +87,15 @@ jobs:
 
   swiftpm:
     name: SwiftPM Build and Test
+    needs: swift-minimum
+    if: always()
     runs-on: macos-latest
     steps:
+      - name: Require the minimum-toolchain gate
+        env:
+          MINIMUM_RESULT: ${{ needs.swift-minimum.result }}
+        run: test "$MINIMUM_RESULT" = success
+
       - name: Checkout
         uses: actions/checkout@v4
 
