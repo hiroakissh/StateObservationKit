@@ -27,3 +27,5 @@ check_failure Tests/CompileContract/WrongInput.swift "cannot convert value of ty
 check_failure Tests/CompileContract/RejectWithEffect.swift "extra argument 'effect'"
 check_failure Tests/CompileContract/RuntimePermissions.swift "cannot convert value of type 'ExportEvent'"
 check_failure Tests/CompileContract/RuntimePermissions.swift "has no member 'close'"
+check_failure Tests/CompileContract/RemovedRuntime.swift "cannot find type 'ObservationDrivenStateMachine'"
+check_failure Tests/CompileContract/RemovedRuntime.swift "cannot find type 'TransitionDrivenStateMachine'"

@@ -1,5 +1,7 @@
 # Observation 観測・デバッグガイド
 
+> この文書は 0.x の設計・実装記録です。Alpha の公開 API と利用方法は [現行ガイド](usage.md) を参照してください。
+
 `ObservationDrivenStateMachine` は、UIへ公開する状態だけでなく、Actionの実行順序も開発時に観測できます。観測は状態変更の経路から分離され、Reducer queueの順序保証を維持します。
 
 ## イベントのライフサイクル

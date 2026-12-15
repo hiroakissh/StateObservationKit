@@ -1,3 +1,4 @@
+#if canImport(SwiftUI) && canImport(Observation)
 import StateObservationKit
 import SwiftUI
 
@@ -75,3 +76,4 @@ private struct SessionScreen: View {
         .navigationTitle(session.state?.title ?? "")
     }
 }
+#endif

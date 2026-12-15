@@ -1,5 +1,7 @@
 # Q1 実行計画
 
+> この文書は 0.x の設計・実装記録です。Alpha の公開 API と利用方法は [現行ガイド](usage.md) を参照してください。
+
 この文書は `ROADMAP.ja.md` の `2026 Q1: Core Architecture Stabilization` を実装タスクに落とし込むための実行計画です。目的は、概念整理だけで終わらせず、docs、samples、tests、public API を同じ方向へ揃えることです。
 
 ## Q1 の完了条件

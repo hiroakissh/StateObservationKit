@@ -1,5 +1,7 @@
 # Clean Architecture 統合ガイド
 
+> この文書は 0.x の設計・実装記録です。Alpha の公開 API と利用方法は [現行ガイド](usage.md) を参照してください。
+
 このガイドでは、StateObservationKit を既存アプリケーションへ組み込むときの最小構成を示します。ライブラリは Application layer の StateMachine を担当し、UseCase や Infrastructure の構成は利用側に残します。
 
 依存方向は次の形にします。

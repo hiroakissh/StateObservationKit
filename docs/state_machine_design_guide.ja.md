@@ -1,5 +1,7 @@
 # StateMachine Design Guide
 
+> この文書は 0.x の設計・実装記録です。Alpha の公開 API と利用方法は [現行ガイド](usage.md) を参照してください。
+
 このドキュメントは、StateObservationKit を使用する際の **StateMachine 設計ルール** を定義します。
 
 目的は次の 3 つです。
