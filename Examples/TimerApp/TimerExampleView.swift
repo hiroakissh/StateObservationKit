@@ -2,7 +2,7 @@
 import StateObservationKit
 import SwiftUI
 
-private struct TimerDefinition: MachineDefinition {
+struct TimerDefinition: MachineDefinition {
     enum State: Equatable {
         case idle
         case running(Int)

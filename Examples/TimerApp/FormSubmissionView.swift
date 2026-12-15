@@ -17,15 +17,11 @@ protocol SubmissionService: Sendable {
     func submit(_ draft: Draft) async throws
 }
 
-actor InMemorySubmissionService: SubmissionService {
-    private(set) var submitted: [Draft] = []
-
-    func submit(_ draft: Draft) {
-        submitted.append(draft)
-    }
+struct PreviewSubmissionService: SubmissionService {
+    func submit(_ draft: Draft) {}
 }
 
-private struct SubmissionDefinition: MachineDefinition {
+struct SubmissionDefinition: MachineDefinition {
     struct State: Equatable {
         enum Phase: Equatable {
             case editing
@@ -98,7 +94,7 @@ struct FormSubmissionView: View {
         SubmissionForm(session: owner.session())
     }
 
-    private static func makeOwner(service: any SubmissionService) -> Machine<SubmissionDefinition> {
+    static func makeOwner(service: any SubmissionService) -> Machine<SubmissionDefinition> {
         Machine(
             definition: SubmissionDefinition(),
             initial: .init(),

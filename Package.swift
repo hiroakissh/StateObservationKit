@@ -24,6 +24,12 @@ targets.append(
         exclude: ["README.md"]
     )
 )
+targets.append(
+    .testTarget(
+        name: "StateObservationKitExampleTests",
+        dependencies: ["StateObservationKitTimerExample", "StateObservationKit", "StateObservationKitTesting"]
+    )
+)
 #endif
 
 let package = Package(
