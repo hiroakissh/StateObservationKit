@@ -37,24 +37,29 @@ public struct ObservationTraceEvent<State: Sendable, Action: Sendable>: Sendable
         self.pendingActionCount = pendingActionCount
     }
 
-    /// A compact message suitable for a development logger.
+    /// Lifecycle metadata suitable for logging without formatting application payloads.
     public var message: String {
-        var message = "[\(sequence)] \(phase.rawValue) action=\(String(describing: action)) state=\(String(describing: state))"
-        if let nextState {
-            message += " next=\(String(describing: nextState))"
-        }
-        message += " pending=\(pendingActionCount)"
-        return message
+        "[\(sequence)] \(phase.rawValue) pending=\(pendingActionCount)"
     }
 }
 
-/// A thread-safe recorder for Observation-driven state transitions.
+/// A thread-safe recorder that retains up to `capacity` recent events.
+/// Events contain application values. Keep the recorder local to development and tests.
 public final class ObservationTraceRecorder<State: Sendable, Action: Sendable>: @unchecked Sendable {
     private let lock = NSLock()
+    public let capacity: Int
     private var initialState: State?
     private var events: [ObservationTraceEvent<State, Action>] = []
+    private var oldestIndex = 0
+    private var discarded = 0
 
-    public init() {}
+    public convenience init() {
+        self.init(capacity: 1_024)
+    }
+
+    public init(capacity: Int) {
+        self.capacity = max(1, capacity)
+    }
 
     public func recordInitialState(_ state: State) {
         lock.lock()
@@ -66,18 +71,43 @@ public final class ObservationTraceRecorder<State: Sendable, Action: Sendable>: 
 
     public func record(_ event: ObservationTraceEvent<State, Action>) {
         lock.lock()
-        defer { lock.unlock() }
+        var evicted: ObservationTraceEvent<State, Action>?
+        var previousInitialState: State?
+        defer {
+            lock.unlock()
+            // Releasing application values may execute their deinitializers.
+            withExtendedLifetime((evicted, previousInitialState)) {}
+        }
 
         if initialState == nil {
             initialState = event.state
         }
-        events.append(event)
+        if events.count < capacity {
+            events.append(event)
+            return
+        }
+        let oldestEvent = events[oldestIndex]
+        evicted = oldestEvent
+        if oldestEvent.phase == .committed, let nextState = oldestEvent.nextState {
+            previousInitialState = initialState
+            initialState = nextState
+        }
+        events[oldestIndex] = event
+        oldestIndex = (oldestIndex + 1) % events.count
+        discarded += 1
+    }
+
+    /// Number of events overwritten since initialization or the last reset.
+    public var discardedEventCount: Int {
+        lock.lock()
+        defer { lock.unlock() }
+        return discarded
     }
 
     public var snapshot: [ObservationTraceEvent<State, Action>] {
         lock.lock()
         defer { lock.unlock() }
-        return events
+        return orderedEvents
     }
 
     public var committedEvents: [ObservationTraceEvent<State, Action>] {
@@ -88,16 +118,13 @@ public final class ObservationTraceRecorder<State: Sendable, Action: Sendable>: 
         committedEvents.map(\.action)
     }
 
+    /// Last state before the retained events, followed by the retained committed states.
     public var stateSequence: [State] {
         lock.lock()
         defer { lock.unlock() }
-
-        guard let initialState else {
-            return events.first.map { [$0.state] } ?? []
-        }
-
+        guard let initialState else { return [] }
         return [initialState]
-            + events.compactMap { event in
+            + orderedEvents.compactMap { event in
                 guard event.phase == .committed else { return nil }
                 return event.nextState
             }
@@ -105,10 +132,18 @@ public final class ObservationTraceRecorder<State: Sendable, Action: Sendable>: 
 
     public func reset() {
         lock.lock()
-        defer { lock.unlock() }
-
+        let retired = (initialState, events)
         initialState = nil
-        events.removeAll()
+        events = []
+        oldestIndex = 0
+        discarded = 0
+        lock.unlock()
+        withExtendedLifetime(retired) {}
+    }
+
+    private var orderedEvents: [ObservationTraceEvent<State, Action>] {
+        guard oldestIndex != 0 else { return events }
+        return Array(events[oldestIndex...]) + events[..<oldestIndex]
     }
 }
 
