@@ -40,6 +40,39 @@ get_version_from_ref() {
   git show "$ref:VERSION" 2>/dev/null | tr -d '[:space:]'
 }
 
+write_release_decision() {
+  local previous_ref="$1"
+  local target_ref="$2"
+  local current previous reason changed tag_commit
+  current="$(read_version_file)"
+  validate_version "$current"
+  git rev-parse --verify "$previous_ref^{commit}" >/dev/null
+  target_ref="$(git rev-parse --verify "$target_ref^{commit}")"
+  if git cat-file -e "$previous_ref:VERSION" 2>/dev/null; then
+    previous="$(get_version_from_ref "$previous_ref")"
+    validate_version "$previous"
+    if [[ "$current" == "$previous" ]]; then
+      changed=false
+      reason=unchanged
+    else
+      changed=true
+      reason=version-bumped
+    fi
+  elif tag_commit="$(git rev-parse -q --verify "refs/tags/$current^{commit}")"; then
+    if [[ "$tag_commit" == "$target_ref" ]]; then
+      changed=true
+      reason=resume-bootstrap-release
+    else
+      changed=false
+      reason=bootstrap-already-tagged
+    fi
+  else
+    changed=true
+    reason=bootstrap-new-version
+  fi
+  printf 'current=%s\nprevious=%s\nchanged=%s\nreason=%s\n' "$current" "${previous:-}" "$changed" "$reason"
+}
+
 command_name="${1:-}"
 
 case "$command_name" in
@@ -58,6 +91,9 @@ case "$command_name" in
     version="$(read_version_file)"
     validate_version "$version"
     echo "[release-version] VERSION=$version"
+    ;;
+  release-decision)
+    write_release_decision "${2:?previous commit is required}" "${3:?target commit is required}"
     ;;
   match-branch)
     branch="${2:?branch name is required}"
@@ -88,7 +124,7 @@ case "$command_name" in
     exit 1
     ;;
   *)
-    echo "usage: $0 {get|get-from-ref|validate|match-branch|is-release-branch}" >&2
+    echo "usage: $0 {get|get-from-ref|validate|release-decision|match-branch|is-release-branch}" >&2
     exit 1
     ;;
 esac
