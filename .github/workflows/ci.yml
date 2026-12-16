@@ -99,9 +99,6 @@ jobs:
       - name: Run SwiftPM validation
         run: ./scripts/validate.sh
 
-      - name: Test Swift 6 language mode
-        run: ./scripts/test_swift6.sh
-
   xcode:
     name: Xcode Build and Test
     runs-on: macos-latest
@@ -126,3 +123,16 @@ jobs:
 
       - name: Build example targets when present
         run: make build-examples
+
+  swift-minimum:
+    name: Swift 6.2 (Linux)
+    runs-on: ubuntu-latest
+    container: swift:6.2.3-noble
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate on the minimum toolchain series
+        run: |
+          swift --version
+          ./scripts/validate.sh

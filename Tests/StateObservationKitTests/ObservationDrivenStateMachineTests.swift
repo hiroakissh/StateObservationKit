@@ -4,6 +4,7 @@ import XCTest
 import SwiftUI
 #endif
 @testable import StateObservationKit
+import StateObservationKitTesting
 
 private struct AvailabilityState: Equatable, Sendable {
     enum Phase: Equatable, Sendable {

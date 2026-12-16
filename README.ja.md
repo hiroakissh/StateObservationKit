@@ -2,6 +2,8 @@
 
 [English](README.md) | [Roadmap](ROADMAP.md) | [ロードマップ](ROADMAP.ja.md) | [Architecture](docs/architecture.md) | [アーキテクチャ](docs/architecture.ja.md) | [Release Workflow](docs/release_workflow.md) | [リリース運用](docs/release_workflow.ja.md)
 
+1.0 の開発ブランチには Swift 6.2 以降が必要です。モックや状態列 recorder を使うテスト・プレビューのターゲットには `StateObservationKitTesting` product を追加して import します。
+
 > **Make architecture executable.**
 
 StateObservationKit は、SwiftUI 向けの軽量なアーキテクチャ基盤です。
@@ -323,6 +325,8 @@ Q4 向けの薄い運用支援として、`TransitionRecorder` と `StateSequenc
 
 ```swift
 let transitions = TransitionRecorder<PlayerTransition>()
+import StateObservationKitTesting
+
 let states = StateSequenceRecorder<PlayerState>()
 
 let machine = TransitionDrivenStateMachine<PlayerTransition>(
