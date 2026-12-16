@@ -41,6 +41,14 @@ Release の追加試験では、Machine の生成、1万入力、明示終了、
 | 物理 Mac | Swift 6.4.2、Release、上記の1/10/100/1,000 Machine比較 | 再試行で同期遷移計測・RSS観測・100シード検証の3件成功。各比較50,000サンプル |
 | iOS Simulator | iPhone 17、iOS 26.2／23C54、Xcode 27.2、Release、ENABLE_TESTABILITY=YES、#43時点 | 45件成功。比較計測の値には含めない |
 | iPhone実機 | ペアリング済みの端末に対する Xcode test | 端末がロックされ、テスト未起動。サンプル数0 |
-| 実際のÉCHO | 代表機能での統合、写真切替・逆順、30分操作、性能と導入コード量 | 未実施 |
+| 製品版 ÉCHO | 採用先での検証 | 独立して追跡。この表のライブラリ計測の対象外 |
 
 このリポジトリ内の synthetic fixture は、編集・undo/redo、保存成功と失敗、export、候補の生成、2つの利用者の状態共有を検証する。実際のÉCHO、実写真、GPU、AIサービス、永続データは検証していない。逆順・取消非協調は Runtime の分離試験で一部検証済み。アプリ上の写真切替とは区別する。Machine ごとの保持メモリ、idle 時の Task 数、30分操作は未計測なので性能予算の確定は保留する。
+
+
+## 同梱シナリオの再現
+
+1. 対象 SHA と `swift --version`、OS、Xcode を記録し、`./scripts/validate.sh` を実行する。短い統合テストには編集、保存成功・失敗、undo/redo、非同期書き出し、候補結果、2利用者での状態共有がある。
+2. `make build-examples` でサンプルをビルドし、Mac では `swift run StateObservationKitTimerExample` で Timer・Form・Sessions を起動する。Sessions で A を編集して戻り、Inspect A の同じ値と B の分離を確認する。別 Window から A を読み、Close A 後は入力できないことを確認する。
+3. 同じ SHA を Xcode の Release 構成で物理 iPhone に向けてテストする。テスト件数、機種、OS、Release 設定、結果を記録する。Simulator の実行結果は別に記録する。
+4. 物理端末での比較では同じ合成入力と操作区間を使い、写真切替、逆順結果、複数利用者、30分操作を含める。保持量、CPU、描画、導入コード量と生データの場所を記録する。暫定予算の更新は #35 の根拠と独立レビューを要する。
