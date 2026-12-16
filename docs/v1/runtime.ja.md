@@ -10,6 +10,6 @@
 
 ## 型付き Output の機能間配送
 
-アプリの組み立て箇所で、送信元の Output を受信機能の Intent に変換します。[連携テスト](../../Tests/StateObservationKitTests/MachineCompositionTests.swift) では Counter と Journal の定義が互いを参照せず、配送時に組み立て側が Journal の receipt を確認します。Counter の `canSend` は通知しません。`commit` の Output は更新後の状態を、`stay` の Output は現在の状態を通知します。
+アプリの組み立て箇所で、送信元の Output を受信機能の Intent に変換します。[連携テスト](../../Tests/StateObservationKitTests/MachineCompositionTests.swift) では Counter と Journal の定義が互いを参照せず、配送時に組み立て側が Journal の receipt を確認します。Counter の `canSend` は通知しません。この例では、`commit` のコールバックから更新後の状態を参照でき、`stay` のコールバックから現在の状態を参照できます。
 
 宛先が閉じていれば Journal は `.closed` を返し、状態を維持します。Counter の確定結果と Journal の受付結果はそれぞれの Machine が返します。複数機能の永続処理をまとめて確定する必要がある場合は、アプリ側の Service が整合性を管理します。送信元を閉じた後の Intent は Output を発行しません。
