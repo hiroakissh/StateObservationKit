@@ -23,6 +23,13 @@ public struct TestMachine<Definition: MachineDefinition> {
         self.machine = Machine(definition: definition, initial: initial, output: output)
     }
 
+    /// Waits for work and follow-up effects to drain. Controlled services must
+    /// release or cancel their work as part of the test scenario. Call this
+    /// only from the external test driver, never from an effect handler.
+    public func waitForEffects() async {
+        await machine.waitForEffects()
+    }
+
     public func send(_ intent: Definition.Intent) -> Step {
         let before = machine.state
         let receipt = machine.send(intent)

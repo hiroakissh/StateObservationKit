@@ -11,6 +11,7 @@ public enum MachineReceipt<Rejection: Sendable>: Sendable {
     case closed
     case reentrant
     case effectUnavailable
+    case effectCapacityExceeded
     case outputUnavailable
 }
 
@@ -25,6 +26,7 @@ public final class Machine<Definition: MachineDefinition> {
     public private(set) var state: Definition.State
     public private(set) var isClosed = false
     private let definition: Definition
+    private let effects: MachineEffectQueue<Definition>?
     private let output: (@MainActor (Definition.Output) -> Void)?
     #if canImport(Observation)
     @ObservationIgnored private var isProcessing = false
@@ -35,10 +37,12 @@ public final class Machine<Definition: MachineDefinition> {
     public init(
         definition: Definition,
         initial: Definition.State,
+        effects: MachineEffectConfiguration<Definition>? = nil,
         output: (@MainActor (Definition.Output) -> Void)? = nil
     ) {
         self.definition = definition
         self.state = initial
+        self.effects = effects.map(MachineEffectQueue.init(configuration:))
         self.output = output
     }
 
@@ -56,7 +60,7 @@ public final class Machine<Definition: MachineDefinition> {
 
         switch definition.transition(from: state, on: .intent(intent)) {
         case .commit(_, let effect, let output), .stay(let effect, let output):
-            return unavailable(effect: effect, output: output) == nil
+            return preflight(effect: effect, output: output).rejection == nil
         case .reject:
             return false
         }
@@ -64,19 +68,29 @@ public final class Machine<Definition: MachineDefinition> {
 
     @discardableResult
     public func send(_ intent: Definition.Intent) -> MachineReceipt<Definition.Rejection> {
+        admit(.intent(intent))
+    }
+
+    private func admit(_ input: MachineInput<Definition.Intent, Definition.Event>) -> MachineReceipt<Definition.Rejection> {
         guard !isClosed else { return .closed }
         guard !isProcessing else { return .reentrant }
         isProcessing = true
         defer { isProcessing = false }
 
-        switch definition.transition(from: state, on: .intent(intent)) {
+        switch definition.transition(from: state, on: input) {
         case .commit(let next, let effect, let output):
-            if let rejection = unavailable(effect: effect, output: output) { return rejection }
+            let admission = preflight(effect: effect, output: output)
+            if let rejection = admission.rejection { return rejection }
+            // No other admission can claim the accepted slot before publication.
+            // Start work only after the state write has completed.
             state = next
+            schedule(effect, policy: admission.policy)
             if let output { self.output?(output) }
             return .committed
         case .stay(let effect, let output):
-            if let rejection = unavailable(effect: effect, output: output) { return rejection }
+            let admission = preflight(effect: effect, output: output)
+            if let rejection = admission.rejection { return rejection }
+            schedule(effect, policy: admission.policy)
             if let output { self.output?(output) }
             return .stayed
         case .reject(let rejection):
@@ -93,17 +107,36 @@ public final class Machine<Definition: MachineDefinition> {
         isProcessing = true
         defer { isProcessing = false }
         isClosed = true
+        effects?.close()
         return true
     }
 
-    private func unavailable(
+    package func waitForEffects() async {
+        await effects?.waitForIdle()
+    }
+
+    private func preflight(
         effect: Definition.Effect?,
         output: Definition.Output?
-    ) -> MachineReceipt<Definition.Rejection>? {
-        if effect != nil { return .effectUnavailable }
-        if output != nil && self.output == nil { return .outputUnavailable }
-        return nil
+    ) -> (policy: MachineEffectPolicy<Definition.EffectKey>?, rejection: MachineReceipt<Definition.Rejection>?) {
+        if output != nil && self.output == nil { return (nil, .outputUnavailable) }
+        guard let effect else { return (nil, nil) }
+        guard let effects else { return (nil, .effectUnavailable) }
+        let policy = effects.policy(for: effect)
+        guard effects.canAccept(policy) else { return (nil, .effectCapacityExceeded) }
+        return (policy, nil)
     }
+
+    private func schedule(
+        _ effect: Definition.Effect?,
+        policy: MachineEffectPolicy<Definition.EffectKey>?
+    ) {
+        guard let effect, let policy else { return }
+        effects?.enqueue(effect, policy: policy) { [weak self] event in
+            _ = self?.admit(.event(event))
+        }
+    }
+
 }
 
 /// A non-owning handle suitable for an application consumer or a View.

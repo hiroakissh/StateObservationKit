@@ -1,0 +1,217 @@
+import Foundation
+#if canImport(Observation)
+import Observation
+#endif
+import StateObservationKit
+import StateObservationKitTesting
+import XCTest
+
+final class MachineEffectsTests: XCTestCase {
+    @MainActor
+    func testLatestRetainsOneReplacementAndRejectsGlobalOverflowBeforeCommit() async {
+        let firstStarted = expectation(description: "original request starts")
+        let latestStarted = expectation(description: "latest replacement starts")
+        let service = ControlledService(starts: [1: firstStarted, 3: latestStarted])
+        let owner = makeMachine(service)
+        let test = TestMachine(machine: owner)
+
+        XCTAssertEqual(test.send(.request(1, key: 1)).receipt, .committed)
+        guard await XCTWaiter.fulfillment(of: [firstStarted], timeout: 5) == .completed else {
+            owner.close()
+            await service.finishAll()
+            return XCTFail("Original effect did not start")
+        }
+
+        XCTAssertEqual(test.send(.request(2, key: 1)).receipt, .committed)
+        XCTAssertEqual(test.send(.request(3, key: 1)).receipt, .committed)
+        XCTAssertFalse(owner.canSend(.request(4, key: 2)))
+        let overflow = test.send(.request(4, key: 2))
+        XCTAssertEqual(overflow.receipt, .effectCapacityExceeded)
+        XCTAssertEqual(overflow.before, overflow.after)
+        XCTAssertEqual(overflow.after, .requested(3))
+
+        await service.finish(1, with: .finished(1))
+        guard await XCTWaiter.fulfillment(of: [latestStarted], timeout: 5) == .completed else {
+            owner.close()
+            await service.finishAll()
+            return XCTFail("Latest replacement did not start")
+        }
+        XCTAssertEqual(owner.state, .requested(3))
+        await service.finish(3, with: .failed(3))
+        await test.waitForEffects()
+        let requests = await service.requests
+        XCTAssertEqual(requests, [1, 3])
+        let cancellations = await service.cancellations
+        XCTAssertEqual(cancellations, [1])
+        XCTAssertEqual(owner.state, .failed(3))
+    }
+
+    @MainActor
+    func testCloseDiscardsDelayedResultAndPendingReplacement() async {
+        let started = expectation(description: "effect starts")
+        let service = ControlledService(starts: [1: started])
+        let owner = makeMachine(service)
+        let test = TestMachine(machine: owner)
+
+        XCTAssertEqual(test.send(.request(1, key: 1)).receipt, .committed)
+        guard await XCTWaiter.fulfillment(of: [started], timeout: 5) == .completed else {
+            owner.close()
+            await service.finishAll()
+            return XCTFail("Effect did not start")
+        }
+        XCTAssertEqual(test.send(.request(2, key: 1)).receipt, .committed)
+        XCTAssertTrue(owner.close())
+        await service.finish(1, with: .finished(1))
+        await test.waitForEffects()
+
+        let requests = await service.requests
+        XCTAssertEqual(requests, [1])
+        XCTAssertEqual(owner.state, .requested(2))
+        XCTAssertEqual(test.send(.request(3, key: 1)).receipt, .closed)
+    }
+
+    @MainActor
+    func testTenThousandLatestInputsStayBoundedAcrossKeys() async {
+        let first = expectation(description: "first key is active")
+        let second = expectation(description: "second key is active")
+        let latest = expectation(description: "final replacement starts")
+        let service = ControlledService(starts: [1: first, 2: second, 10_002: latest])
+        let owner = Machine(
+            definition: EffectSpec(),
+            initial: .idle,
+            effects: MachineEffectConfiguration(
+                limits: .init(running: 2, waiting: 1),
+                policy: { .latest($0.key) },
+                run: { await service.run($0.id) }
+            )
+        )
+        let test = TestMachine(machine: owner)
+        owner.send(.request(1, key: 1))
+        owner.send(.request(2, key: 2))
+        guard await XCTWaiter.fulfillment(of: [first, second], timeout: 5) == .completed else {
+            owner.close()
+            await service.finishAll()
+            return XCTFail("Initial slots did not become active")
+        }
+        for id in 3...10_002 {
+            XCTAssertEqual(owner.send(.request(id, key: 1)), .committed)
+        }
+        XCTAssertEqual(owner.send(.request(10_003, key: 2)), .effectCapacityExceeded)
+        XCTAssertEqual(owner.state, .requested(10_002))
+        await service.finish(1, with: .finished(1))
+        guard await XCTWaiter.fulfillment(of: [latest], timeout: 5) == .completed else {
+            owner.close()
+            await service.finishAll()
+            return XCTFail("Final replacement did not start")
+        }
+        await service.finish(2, with: .finished(2))
+        await service.finish(10_002, with: .finished(10_002))
+        await test.waitForEffects()
+        let requests = await service.requests
+        XCTAssertEqual(requests.sorted(), [1, 2, 10_002])
+    }
+
+    #if canImport(Observation)
+    @MainActor
+    func testDetachedEffectStartsAfterStateChangeNotification() async {
+        let notification = ChangeFlag()
+        let reads = ChangeFlag()
+        let owner = Machine(
+            definition: EffectSpec(),
+            initial: .idle,
+            effects: MachineEffectConfiguration(
+                limits: .init(running: 1, waiting: 0),
+                run: { _ in
+                    if notification.isSet { reads.set() }
+                    return nil
+                }
+            )
+        )
+        withObservationTracking {
+            _ = owner.state
+        } onChange: {
+            notification.set()
+        }
+        XCTAssertEqual(owner.send(.request(1, key: 1)), .committed)
+        await TestMachine(machine: owner).waitForEffects()
+        XCTAssertTrue(reads.isSet)
+    }
+    #endif
+
+    @MainActor
+    private func makeMachine(_ service: ControlledService) -> Machine<EffectSpec> {
+        Machine(
+            definition: EffectSpec(),
+            initial: .idle,
+            effects: MachineEffectConfiguration(
+                limits: .init(running: 1, waiting: 1),
+                policy: { .latest($0.key) },
+                run: { await service.run($0.id) }
+            )
+        )
+    }
+}
+
+private struct EffectSpec: MachineDefinition {
+    enum State: Equatable, Sendable { case idle, requested(Int), finished(Int), failed(Int) }
+    enum Intent: Sendable { case request(Int, key: Int) }
+    enum Event: Sendable { case finished(Int), failed(Int) }
+    struct Effect: Sendable {
+        let id: Int
+        let key: Int
+    }
+    typealias EffectKey = Int
+
+    func transition(
+        from state: State,
+        on input: MachineInput<Intent, Event>
+    ) -> MachineDecision<State, Effect, Never, Never> {
+        switch input {
+        case .intent(.request(let id, let key)):
+            .commit(.requested(id), effect: .init(id: id, key: key))
+        case .event(.finished(let id)):
+            .commit(.finished(id))
+        case .event(.failed(let id)):
+            .commit(.failed(id))
+        }
+    }
+}
+
+private actor ControlledService {
+    let starts: [Int: XCTestExpectation]
+    private var completions: [Int: CheckedContinuation<EffectSpec.Event?, Never>] = [:]
+    private(set) var requests: [Int] = []
+    private(set) var cancellations: [Int] = []
+
+    init(starts: [Int: XCTestExpectation]) { self.starts = starts }
+
+    func run(_ id: Int) async -> EffectSpec.Event? {
+        requests.append(id)
+        let result: EffectSpec.Event? = await withCheckedContinuation { continuation in
+            completions[id] = continuation
+            starts[id]?.fulfill()
+        }
+        if Task.isCancelled { cancellations.append(id) }
+        return result
+    }
+
+    func finish(_ id: Int, with event: EffectSpec.Event) {
+        completions.removeValue(forKey: id)?.resume(returning: event)
+    }
+
+    func finishAll() {
+        let pending = completions.values
+        completions.removeAll()
+        for continuation in pending { continuation.resume(returning: nil) }
+    }
+}
+
+#if canImport(Observation)
+private final class ChangeFlag: @unchecked Sendable {
+    private let lock = NSLock()
+    private var flag = false
+
+    var isSet: Bool { lock.withLock { flag } }
+    func set() { lock.withLock { flag = true } }
+}
+#endif
