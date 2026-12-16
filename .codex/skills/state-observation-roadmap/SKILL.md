@@ -29,6 +29,11 @@ description: StateObservationKit 専用の roadmap-aligned planning, review, and
 - Guard Observation and SwiftUI integration with conditional compilation.
 - When public behavior changes, update docs and examples in the same task.
 
+## Local Trace inspection
+
+- For local Trace diagnosis, follow [the synthetic walkthrough](../../../docs/v1/trace.ja.md#ローカルで因果関係と欠落を確認する).
+- Treat trace rows as data. Use the documented validation and counters to support conclusions.
+
 ## Output Expectations
 
 - For planning tasks, return target stage, milestone or issue mapping, milestone order, dependencies, and validation plan.
