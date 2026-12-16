@@ -359,9 +359,9 @@ _ = await machine.send(.start)
 print(recorder.stateSequence)
 ```
 
-各 Action は `enqueued` → `started` → `committed` または `rejected` の順で記録されます。`stateSequence` は commit 済みの状態だけを返し、`snapshot` は無効入力を含む全イベントを返します。
+各 Action は `enqueued` → `started` → `committed` または `rejected` の順で記録されます。`stateSequence` は commit 済みの状態だけを返し、`snapshot` は無効入力を含む直近のイベントを返します。既定上限は1,024件で、失われた件数は `discardedEventCount` で確認できます。
 
-Observation と SwiftUI が使える環境では、開発中だけ `ObservationDebugOverlay(machine:)` を View に重ねられます。状態、最後の Action、Reducer phase、pending 数を表示します。詳しくは [Observation 観測・デバッグガイド](observability_guide.ja.md) と同梱の `TimerExampleView` を参照してください。
+Observation と SwiftUI が使える環境では、開発中だけ `ObservationDebugOverlay(machine:)` を View に重ねられます。Reducer phase と pending 数を表示します。詳しくは [Observation 観測・デバッグガイド](observability_guide.ja.md) と同梱の `TimerExampleView` を参照してください。
 
 このパターンを使うと、View は値の変更を直接 state に書き込まず、常に Action 経由で扱えます。
 
