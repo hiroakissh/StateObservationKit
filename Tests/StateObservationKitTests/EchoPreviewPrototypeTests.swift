@@ -1,19 +1,62 @@
+import Foundation
 import StateObservationKit
-import StateObservationKitTesting
 import XCTest
 
 /// Exercises the package boundary with synthetic preview, save, export, and suggestion inputs.
 final class EchoPreviewPrototypeTests: XCTestCase {
     @MainActor
-    func testPreviewEditingPersistenceFailureExportAndCandidateAcrossConsumers() async {
+    func testPreviewEditingPersistenceFailureExportAndCandidateAcrossConsumers() async throws {
+        try await exercisePreviewCycle()
+    }
+
+    @MainActor
+    func testOptInPreviewLifecycleSoak() async throws {
+        guard let requested = ProcessInfo.processInfo.environment["SOK_PREVIEW_SOAK_SECONDS"] else {
+            throw XCTSkip("The preview soak is an opt-in local measurement")
+        }
+        let seconds = try XCTUnwrap(Int(requested))
+        guard (1...1_800).contains(seconds) else {
+            XCTFail("SOK_PREVIEW_SOAK_SECONDS must be between 1 and 1800")
+            return
+        }
+        let clock = ContinuousClock()
+        let start = clock.now
+        let deadline = start.advanced(by: .seconds(seconds))
+        var cycles = 0
+        while clock.now < deadline {
+            try await exercisePreviewCycle()
+            cycles += 1
+            let next = clock.now.advanced(by: .milliseconds(250))
+            try await clock.sleep(until: min(next, deadline))
+        }
+        XCTAssertGreaterThan(cycles, 0)
+        print("SOK_PREVIEW_SOAK seconds=\(start.duration(to: clock.now)) cycles=\(cycles)")
+    }
+
+    @MainActor
+    private func exercisePreviewCycle() async throws {
         let service = PreviewService()
+        var completion: XCTestExpectation?
         let owner = Machine(
             definition: PreviewDefinition(), initial: .init(),
-            effects: .init(limits: .init(running: 1, waiting: 1), run: { await service.run($0) })
+            effects: .init(limits: .init(running: 1, waiting: 1), run: { await service.run($0) }),
+            trace: .init(label: 7) { event in
+                if event.cause != nil { completion?.fulfill() }
+            }
         )
+        defer { owner.close() }
         let editor = owner.session()
         let inspector = owner.session()
-        let test = TestMachine(machine: owner)
+
+        func apply(_ intent: PreviewDefinition.Intent, from session: MachineSession<PreviewDefinition>) async throws {
+            let delivered = XCTestExpectation(description: "effect result for \(intent)")
+            completion = delivered
+            defer { completion = nil }
+            XCTAssertEqual(session.send(intent), .stayed)
+            guard await XCTWaiter.fulfillment(of: [delivered], timeout: 5) == .completed else {
+                throw PreviewFixtureFailure.effectTimedOut(intent)
+            }
+        }
 
         editor.send(.edit("first"))
         editor.send(.edit("second"))
@@ -22,23 +65,19 @@ final class EchoPreviewPrototypeTests: XCTestCase {
         editor.send(.redo)
         XCTAssertEqual(inspector.state?.draft, "second")
 
-        editor.send(.save)
-        await test.waitForEffects()
+        try await apply(.save, from: editor)
         XCTAssertEqual(inspector.state?.last, .saved)
 
         editor.send(.edit(""))
-        editor.send(.save)
-        await test.waitForEffects()
+        try await apply(.save, from: editor)
         XCTAssertEqual(inspector.state?.last, .saveFailed)
         XCTAssertEqual(inspector.state?.draft, "")
 
         editor.send(.undo)
-        inspector.send(.export)
-        await test.waitForEffects()
+        try await apply(.export, from: inspector)
         XCTAssertEqual(editor.state?.last, .exported)
 
-        inspector.send(.suggest)
-        await test.waitForEffects()
+        try await apply(.suggest, from: inspector)
         XCTAssertEqual(editor.state?.candidate, "synthetic candidate")
         let saved = await service.saved
         XCTAssertEqual(saved, ["second"])
@@ -118,6 +157,10 @@ final class EchoPreviewPrototypeTests: XCTestCase {
         XCTAssertEqual(effectOutcomes, [.committed, .committed, .stayed])
     }
 
+}
+
+private enum PreviewFixtureFailure: Error {
+    case effectTimedOut(PreviewDefinition.Intent)
 }
 
 private struct PreviewRequest: Equatable, Sendable {
