@@ -7,6 +7,7 @@ mode="${1:-full}"
 case "$mode" in
   full)
     "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/test_spm.sh"
+    "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/test_compile_contract.sh"
     ;;
   docs-only)
     echo "[validate] docs-only mode: skipping swift validation commands"
