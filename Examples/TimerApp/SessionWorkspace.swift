@@ -22,29 +22,36 @@ private struct SessionDefinition: MachineDefinition {
 }
 
 @MainActor
+final class SessionOwners {
+    fileprivate let a = Machine(definition: SessionDefinition(), initial: .init(title: "A"))
+    fileprivate let b = Machine(definition: SessionDefinition(), initial: .init(title: "B"))
+}
+
+@MainActor
 struct SessionWorkspace: View {
-    @State private var ownerA = Machine(definition: SessionDefinition(), initial: .init(title: "A"))
-    @State private var ownerB = Machine(definition: SessionDefinition(), initial: .init(title: "B"))
+    let owners: SessionOwners
 
     var body: some View {
         NavigationStack {
             List {
                 Section("Session A") {
+                    LabeledContent("Current title", value: owners.a.state.title)
                     NavigationLink("Edit A") {
-                        SessionScreen(session: ownerA.session())
+                        SessionScreen(session: owners.a.session())
                     }
                     NavigationLink("Inspect A") {
-                        SessionScreen(session: ownerA.session())
+                        SessionScreen(session: owners.a.session())
                     }
-                    Button("Close A") { ownerA.close() }
-                        .disabled(ownerA.isClosed)
+                    Button("Close A") { owners.a.close() }
+                        .disabled(owners.a.isClosed)
                 }
                 Section("Session B") {
+                    LabeledContent("Current title", value: owners.b.state.title)
                     NavigationLink("Edit B") {
-                        SessionScreen(session: ownerB.session())
+                        SessionScreen(session: owners.b.session())
                     }
-                    Button("Close B") { ownerB.close() }
-                        .disabled(ownerB.isClosed)
+                    Button("Close B") { owners.b.close() }
+                        .disabled(owners.b.isClosed)
                 }
             }
             .navigationTitle("Feature sessions")

@@ -80,34 +80,9 @@ jobs:
       - name: Determine release version delta
         id: version
         shell: bash
-        run: |
-          current_version="$(./scripts/release_version.sh get)"
-          previous_version="$(./scripts/release_version.sh get-from-ref "${{ github.event.before }}" 2>/dev/null || true)"
-
-          echo "current=$current_version" >> "$GITHUB_OUTPUT"
-
-          if [[ -z "$previous_version" ]]; then
-            if git rev-parse -q --verify "refs/tags/$current_version" >/dev/null; then
-              echo "changed=false" >> "$GITHUB_OUTPUT"
-              echo "reason=bootstrap-already-tagged" >> "$GITHUB_OUTPUT"
-              exit 0
-            fi
-
-            echo "changed=true" >> "$GITHUB_OUTPUT"
-            echo "reason=bootstrap-new-version" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-
-          echo "previous=$previous_version" >> "$GITHUB_OUTPUT"
-
-          if [[ "$current_version" == "$previous_version" ]]; then
-            echo "changed=false" >> "$GITHUB_OUTPUT"
-            echo "reason=unchanged" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-
-          echo "changed=true" >> "$GITHUB_OUTPUT"
-          echo "reason=version-bumped" >> "$GITHUB_OUTPUT"
+        env:
+          PREVIOUS_SHA: ${{ github.event.before }}
+        run: ./scripts/release_version.sh release-decision "$PREVIOUS_SHA" "$GITHUB_SHA" >> "$GITHUB_OUTPUT"
 
       - name: Skip when VERSION is unchanged on main
         if: steps.version.outputs.changed != 'true'
@@ -142,8 +117,12 @@ jobs:
           VERSION: ${{ steps.version.outputs.current }}
           PREVIOUS_VERSION: ${{ steps.version.outputs.previous }}
         run: |
-          if gh release view "$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo "GitHub Release $VERSION already exists."
+          if is_draft="$(gh release view "$VERSION" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)"; then
+            if [[ "$is_draft" != false ]]; then
+              echo "::error::Release $VERSION exists but is not published."
+              exit 1
+            fi
+            echo "GitHub Release $VERSION is already published."
             exit 0
           fi
 
