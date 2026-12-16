@@ -43,12 +43,25 @@ Release の追加試験では、Machine の生成、1万入力、明示終了、
 | iPhone実機 | ペアリング済みの端末に対する Xcode test | 端末がロックされ、テスト未起動。サンプル数0 |
 | 製品版 ÉCHO | 採用先での検証 | 独立して追跡。この表のライブラリ計測の対象外 |
 
-このリポジトリ内の synthetic fixture は、編集・undo/redo、保存成功と失敗、export、候補の生成、2つの利用者の状態共有を検証する。実際のÉCHO、実写真、GPU、AIサービス、永続データは検証していない。逆順・取消非協調は Runtime の分離試験で一部検証済み。アプリ上の写真切替とは区別する。Machine ごとの保持メモリ、idle 時の Task 数、30分操作は未計測なので性能予算の確定は保留する。
+このリポジトリ内の synthetic fixture は、編集・undo/redo、保存成功と失敗、export、候補の生成、2つの利用者の状態共有を検証する。実際のÉCHO、実写真、GPU、AIサービス、永続データは検証していない。同梱の写真切替テストは A → B → A の選択と非同期結果の逆順到着を再現する。取消非協調は Runtime の分離試験で確認する。Machine ごとの保持メモリ、idle 時の Task 数、30分操作は未計測なので性能予算の確定は保留する。
 
 
 ## 同梱シナリオの再現
 
-1. 対象 SHA と `swift --version`、OS、Xcode を記録し、`./scripts/validate.sh` を実行する。短い統合テストには編集、保存成功・失敗、undo/redo、非同期書き出し、候補結果、2利用者での状態共有がある。
-2. `make build-examples` でサンプルをビルドし、Mac では `swift run StateObservationKitTimerExample` で Timer・Form・Sessions を起動する。Sessions で A を編集して戻り、Inspect A の同じ値と B の分離を確認する。別 Window から A を読み、Close A 後は入力できないことを確認する。
-3. 同じ SHA を Xcode の Release 構成で物理 iPhone に向けてテストする。テスト件数、機種、OS、Release 設定、結果を記録する。Simulator の実行結果は別に記録する。
-4. 物理端末での比較では同じ合成入力と操作区間を使い、写真切替、逆順結果、複数利用者、30分操作を含める。保持量、CPU、描画、導入コード量と生データの場所を記録する。暫定予算の更新は #35 の根拠と独立レビューを要する。
+### #59 の対象 SHA で実行できる確認
+
+対象 SHA、OS、`swift --version` を保存し、作業ツリーのルートで次のコマンドを実行する。
+
+```bash
+./scripts/validate.sh
+swift test --filter EchoPreviewPrototypeTests
+make build-examples
+```
+
+統合テストで合成データの編集、保存成功・失敗、undo/redo、非同期書き出し、候補結果、2利用者での状態共有を確認する。写真の A → B → A 切替では、古い A の結果を最後に到着させ、現在のプレビューが上書きされないことを確認する。現時点の Timer サンプルの Sessions タブでは、同じ Window 内で Edit A → Inspect A を辿り、B の分離、Close A 後の拒否を確認できる。
+
+### 統合候補で追試する確認
+
+1. #61 の Timer・Form・共有セッションを含む候補で、`swift run StateObservationKitTimerExample` を実行する。フォームの入力と保存、Mac の別 Window での A の共有、Close A 後の拒否を確認する。
+2. 同じ候補 SHA を Xcode の Release 構成で物理 iPhone に向けてテストする。テスト件数、機種、OS、Release 設定、結果を記録する。Simulator の実行結果は別に記録する。
+3. 30分の操作を再現できる負荷手順を用意し、同じ合成入力と操作区間で比較する。保持量、CPU、描画、導入コード量と生データの場所を記録する。現時点の短い統合テストの成功で、この測定を完了扱いにしない。暫定予算の更新は #35 の根拠と独立レビューを要する。
