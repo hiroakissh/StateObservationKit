@@ -10,6 +10,7 @@ on:
       - develop
       - main
       - feature/release-*
+      - 'codex/alpha-*'
   workflow_dispatch:
 
 permissions:
@@ -86,8 +87,15 @@ jobs:
 
   swiftpm:
     name: SwiftPM Build and Test
+    needs: swift-minimum
+    if: always()
     runs-on: macos-latest
     steps:
+      - name: Require the minimum-toolchain gate
+        env:
+          MINIMUM_RESULT: ${{ needs.swift-minimum.result }}
+        run: test "$MINIMUM_RESULT" = success
+
       - name: Checkout
         uses: actions/checkout@v4
 
@@ -131,6 +139,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Install Python for package boundary checks
+        run: apt-get update && apt-get install -y --no-install-recommends python3
 
       - name: Validate on the minimum toolchain series
         run: |
