@@ -140,9 +140,9 @@ started
 committed / rejected
 ```
 
-- `ObservationTraceRecorder` stores all events and the committed state sequence in order.
+- `ObservationTraceRecorder` retains a bounded, ordered window of events and committed states.
 - `ObservationTraceLogger` connects events to print, unified logging, or an application-owned logging backend.
-- `ObservationDebugOverlay` renders state, the last Action, the reducer phase, and pending count during development.
+- `ObservationDebugOverlay` renders the reducer phase and pending count during development.
 
 Trace events are emitted on the MainActor in the same order as reducer queue completion. Keep sinks lightweight and treat them as observers that never mutate machine state.
 
