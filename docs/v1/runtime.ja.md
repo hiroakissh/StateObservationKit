@@ -7,3 +7,9 @@
 `send` は同期的に状態を確定し、型付き receipt を返します。同期 Output の配信前に状態を確定し、同じ Machine への再入は拒否します。Output の宛先がないときは状態を更新しません。Effect 設定が未指定、または容量が満杯の場合は受付を拒否します。スケジューリングと遅延結果の扱いは [Effect 設計](effects.ja.md) を参照してください。所有者の `close` は通知中に拒否されるため、その通知の後に再度呼びます。
 
 同型 A/B の隔離、A の共有ハンドル、画面離脱相当の破棄、明示終了は Runtime テストで検証します。実際の SwiftUI 画面と複数 Window、閉鎖後の遅延 Event は #42・#43 で別に検証します。Alpha 候補では旧 Runtime と旧テスト補助を取り除き、Timer とフォームを `Machine` に移しました。公開モジュールから旧 Runtime を import できないことをコンパイル失敗 fixture で検証します。
+
+## 型付き Output の機能間配送
+
+アプリの組み立て箇所で、送信元の Output を受信機能の Intent に変換します。[連携テスト](../../Tests/StateObservationKitTests/MachineCompositionTests.swift) では Counter と Journal の定義が互いを参照せず、配送時に組み立て側が Journal の receipt を確認します。Counter の `canSend` は通知しません。`commit` の Output は更新後の状態を、`stay` の Output は現在の状態を通知します。
+
+宛先が閉じていれば Journal は `.closed` を返し、状態を維持します。Counter の確定結果と Journal の受付結果はそれぞれの Machine が返します。複数機能の永続処理をまとめて確定する必要がある場合は、アプリ側の Service が整合性を管理します。送信元を閉じた後の Intent は Output を発行しません。
