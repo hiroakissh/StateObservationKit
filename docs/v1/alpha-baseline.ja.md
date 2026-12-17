@@ -41,9 +41,28 @@ Release の追加試験では、Machine の生成、1万入力、明示終了、
 | 物理 Mac | Swift 6.4.2、Release、上記の1/10/100/1,000 Machine比較 | 再試行で同期遷移計測・RSS観測・100シード検証の3件成功。各比較50,000サンプル |
 | iOS Simulator | iPhone 17、iOS 26.2／23C54、Xcode 27.2、Release、ENABLE_TESTABILITY=YES、#43時点 | 45件成功。比較計測の値には含めない |
 | iPhone実機 | ペアリング済みの端末に対する Xcode test | 端末がロックされ、テスト未起動。サンプル数0 |
-| 実際のÉCHO | 代表機能での統合、写真切替・逆順、30分操作、性能と導入コード量 | 未実施 |
+| 製品版 ÉCHO | 採用先での検証 | ライブラリの公開判定とは独立して追跡する |
 
-このリポジトリ内の synthetic fixture は、編集・undo/redo、保存成功と失敗、export、候補の生成、2つの利用者の状態共有を検証する。実際のÉCHO、実写真、GPU、AIサービス、永続データは検証していない。同梱の写真切替テストは A → B → A の選択と非同期結果の逆順到着を再現し、古い A が新しいプレビューを上書きしないことを確認する。取消非協調は Runtime の分離試験で確認する。Machine ごとの保持メモリ、idle 時の Task 数、30分操作は未計測なので性能予算の確定は保留する。
+このリポジトリ内の synthetic fixture は、編集・undo/redo、保存成功と失敗、export、候補の生成、2つの利用者の状態共有を検証する。実際のÉCHO、実写真、GPU、AIサービス、永続データは検証していない。同梱の写真切替テストは A → B → A の選択と非同期結果の逆順到着を再現し、古い A が新しいプレビューを上書きしないことを確認する。取消非協調は Runtime の分離試験で確認する。Mac の合成ワークロードでの保持量と idle Task は下記の計測に記録した。同梱サンプルの Apple 実機操作とアプリ性能の確認、性能予算の確定は残る。
+
+## アイドル状態の保持量と Task
+
+Mac 向けの [IdleProbe](../../Tools/AlphaIdleProbe/Sources/IdleProbe/main.swift) は、Effect 設定済み・Trace OFF・未入力の Machine を生成します。アプリの描画やサービス処理は実行しません。
+
+```bash
+probe_package=Tools/AlphaIdleProbe
+swift build --package-path "$probe_package" -c release
+probe_bin="$(swift build --package-path "$probe_package" -c release --show-bin-path)/IdleProbe"
+for trial in 1 2 3 4 5; do "$probe_bin"; done
+xcrun xctrace record --template 'Swift Concurrency' --output idle.trace --time-limit 7s --launch -- "$probe_bin" --hold
+xcrun xctrace record --template 'Swift Concurrency' --output control.trace --time-limit 7s --launch -- "$probe_bin" --positive-control
+xcrun xctrace export --input idle.trace --xpath '/trace-toc/run/data/table[@schema="SwiftTaskStateTable"]'
+xcrun xctrace export --input control.trace --xpath '/trace-toc/run/data/table[@schema="SwiftTaskStateTable"]'
+```
+
+物理 Mac（arm64、macOS 27.2.1／26B131、Xcode 27.2／27B52、Apple Swift 6.4.2）の Release で、Runtime 候補 `cffe1bd` を対象に5プロセス測定した。1/10/100/1,000 Machine の確保中の malloc 使用量差分は各回で 336 / 2,992 / 29,696 / 296,192 bytes。Instruments を使わない5プロセスでは、1,000件の所有者配列を解放後に生成前と同じ値に戻った。差分はプロセス全体の malloc 使用量であり、所有者配列も含む。RSS、描画キャッシュ、実アプリの保持量は別の指標として扱う。
+
+同環境の Swift Concurrency 記録では、MainActor のランループを稼働させて1,000個を3秒保持した無入力試行の Swift Task 状態行は0件だった。同じ保持条件の陽性対照では MainActor 上に Task を1件作成し、状態行4件を検出した。ランループを動かした2試行の解放後には、プロセス全体でそれぞれ 8,960 / 9,184 bytes の差分が残った。この過去の計測は Mac の合成ワークロードを対象とする。同梱サンプルの iPhone 実機操作、描画・CPU・保持量、導入コード量の判定は #46 に残す。
 
 ## プレビューの長時間ライフサイクル試行
 
