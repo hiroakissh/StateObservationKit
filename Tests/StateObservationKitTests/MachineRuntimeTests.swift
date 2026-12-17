@@ -67,6 +67,23 @@ final class MachineRuntimeTests: XCTestCase {
     #endif
 
     @MainActor
+    func testSessionDoesNotRetainReleasedOwnerAndRejectsFurtherInput() async {
+        var owner: Machine<Spec>? = Machine(definition: Spec(), initial: 3)
+        guard let session = owner?.session() else {
+            return XCTFail("Expected a session from a live owner")
+        }
+        XCTAssertEqual(session.state, 3)
+        XCTAssertTrue(session.canSend(.increment))
+
+        owner = nil
+
+        XCTAssertNil(session.state)
+        XCTAssertTrue(session.isClosed)
+        XCTAssertFalse(session.canSend(.increment))
+        XCTAssertEqual(session.send(.increment), .closed)
+    }
+
+    @MainActor
     func testIndependentOwnersAndSharedSessionsAndExplicitClose() async {
         let ownerA = Machine(definition: Spec(), initial: 0)
         let ownerB = Machine(definition: Spec(), initial: 0)
