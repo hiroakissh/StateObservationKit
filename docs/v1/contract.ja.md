@@ -48,7 +48,7 @@ Swift 6 の厳格コンパイル、最低と現行のツールチェーン、com
 
 ## 10 Stable と判定記録
 
-[親Issueの品質ゲート](https://github.com/hiroakissh/StateObservationKit/issues/35) に従い、型と権限、競合・取消・容量・終了、複数 Machine、失敗、SwiftUI、Trace、静的検査、AI Skill、実機、リリース運用を個別に確認する。負荷計測は #35 の規模を使い、Swift 標準実装・0.4.0・新 Runtime の同等機能で比較する。Apple 実機とシミュレータの証拠を区別する。同梱サンプルと統合テストでプレビュー相当の連続入力、保存と undo/redo、非同期書き出し、候補結果、画面横断を再現する。製品版 ÉCHO は独立した採用先として扱う。性能値は Alpha で測定手順と基準を固定するまで目標値として扱う。
+[親Issueの品質ゲート](https://github.com/hiroakissh/StateObservationKit/issues/35) に従い、型と権限、競合・取消・容量・終了、複数 Machine、失敗、SwiftUI、Trace、静的検査、AI Skill、macOS と iOS Simulator、リリース運用を個別に確認する。負荷計測は #35 の規模を使い、Swift 標準実装・0.4.0・新 Runtime の同等機能で比較する。iOS の必須証拠は公開候補 SHA の Simulator Release 標準テストと同梱サンプルの画面操作。既存の macOS 検証も続ける。iPhone 実機は任意とし、取得状況を別に記録する。Simulator の性能値は固定条件での比較・回帰判定に使い、iPhone 実機の性能や消費電力は保証しない。同梱サンプルと統合テストでプレビュー相当の連続入力、保存と undo/redo、非同期書き出し、候補結果、画面横断を再現する。製品版 ÉCHO は独立した採用先として扱う。性能値は Alpha で測定手順と基準を固定するまで目標値として扱う。
 
 各段階で事前レビュー、自己レビュー、独立レビュー、検証、Go/No-Go、公開後の振り返りを記録する。重大な所見や未達の必須ゲートが一件でもあれば公開は保留する。証拠には対象コミット、ツールチェーン、OS、実機またはシミュレータ、測定条件と結果、関連 PR・Actions・Release を残す。
 

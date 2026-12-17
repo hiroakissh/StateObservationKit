@@ -6,4 +6,4 @@ Timer サンプルの Sessions タブでは、App が同型の Machine A/B を�
 
 Binding は state を読み取り、編集を Intent に変換します。画面がセッションを失ったときの読み取り値は利用側が指定します。閉じた Machine への書き込みは拒否されます。遅れて返る Effect の隔離は #42 のテストで検証します。
 
-ローカルの macOS ゲートは `./scripts/validate.sh` と `./scripts/build_examples.sh`。Binding の書き込みと、Aを共有する二つの利用者とBの状態隔離を回帰テストします。iOS Simulator のテストは実機の代用にしません。
+ローカルの macOS ゲートは `./scripts/validate.sh` と `./scripts/build_examples.sh`。Binding の書き込みと、Aを共有する二つの利用者とBの状態隔離を回帰テストします。iOS の公開判定では、同じ候補 SHA の Simulator Release で標準テストと同梱サンプルの画面操作を確認します。iPhone 実機での確認は任意です。
