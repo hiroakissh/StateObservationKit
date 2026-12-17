@@ -31,6 +31,47 @@ final class MachineTraceTests: XCTestCase {
     }
 
     @MainActor
+    func testLocalTraceExampleDistinguishesRetentionFromSinkFailure() async throws {
+        let exportDirectory = ProcessInfo.processInfo.environment["SOK_TRACE_EXAMPLE_DIR"].flatMap {
+            $0.isEmpty ? nil : URL(fileURLWithPath: $0, isDirectory: true)
+        }
+        for example in TraceExample.allCases {
+            let recorder = MachineTraceRecorder(maxRecords: example == .truncated ? 1 : 8, maxBytes: 4_096)
+            let machine = Machine(
+                definition: TraceDefinition(), initial: "",
+                effects: .init(limits: .init(running: 1, waiting: 0), run: { .result($0) }),
+                trace: .init(label: 7) { event in
+                    if example == .sinkFailure && event.sequence == 1 { throw TraceFailure() }
+                    try recorder.record(event)
+                }
+            )
+            XCTAssertEqual(machine.send(.request("synthetic payload")), .stayed)
+            let drain = await TestMachine(machine: machine).waitForEffects(until: .now.advanced(by: .seconds(5)))
+            XCTAssertEqual(drain, .idle, example.rawValue)
+            XCTAssertEqual(machine.state, "synthetic payload")
+
+            let jsonLines = recorder.jsonLines()
+            let records = try jsonLines.split(separator: 0x0a).map {
+                try JSONDecoder().decode(MachineTraceRecord.self, from: Data($0))
+            }
+            XCTAssertEqual(records.map(\.sequence), example == .complete ? [1, 2] : [2])
+            XCTAssertEqual(records.last?.cause, 1)
+            XCTAssertEqual(records.last?.outcome, .committed)
+            XCTAssertEqual(recorder.retainedBytes, jsonLines.count)
+            XCTAssertEqual(recorder.droppedRecords, example == .truncated ? 1 : 0)
+            XCTAssertEqual(machine.traceSinkFailureCount, example == .sinkFailure ? 1 : 0)
+
+            if let exportDirectory {
+                try jsonLines.write(to: exportDirectory.appendingPathComponent("\(example.rawValue).jsonl"), options: .atomic)
+                print(
+                    "TRACE_EXAMPLE \(example.rawValue) retainedBytes=\(recorder.retainedBytes) "
+                        + "droppedRecords=\(recorder.droppedRecords) sinkFailures=\(machine.traceSinkFailureCount)"
+                )
+            }
+        }
+    }
+
+    @MainActor
     func testSharedRecorderEnforcesBothLimitsAndReportsDrops() async throws {
         let recorder = MachineTraceRecorder(maxRecords: 2, maxBytes: 280)
         let a = Machine(definition: TraceDefinition(), initial: "", trace: .init(label: 1, sink: recorder.record))
@@ -72,6 +113,12 @@ final class MachineTraceTests: XCTestCase {
         XCTAssertEqual(owner.state, "committed")
         XCTAssertEqual(owner.traceSinkFailureCount, 1)
     }
+}
+
+private enum TraceExample: String, CaseIterable {
+    case complete
+    case truncated
+    case sinkFailure = "sink-failure"
 }
 
 private struct TraceFailure: Error {}
