@@ -155,8 +155,10 @@ public final class Machine<Definition: MachineDefinition> {
         return true
     }
 
-    package func waitForEffects() async {
-        await effects?.waitForIdle()
+    package var effectsAreIdle: Bool { effects?.isIdle ?? true }
+
+    package func waitForEffects() async -> Bool {
+        await effects?.waitForIdle() ?? !Task.isCancelled
     }
 
     private func preflight(
