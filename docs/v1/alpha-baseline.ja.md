@@ -40,10 +40,12 @@ Release の追加試験では、Machine の生成、1万入力、明示終了、
 | --- | --- | --- |
 | 物理 Mac | Swift 6.4.2、Release、上記の1/10/100/1,000 Machine比較 | 再試行で同期遷移計測・RSS観測・100シード検証の3件成功。各比較50,000サンプル |
 | iOS Simulator | iPhone 17、iOS 26.2／23C54、Xcode 27.2、Release、ENABLE_TESTABILITY=YES、#43時点 | 45件成功。比較計測の値には含めない |
+| Mac の同梱 Sessions | `d45722b`、2つのウインドウを実操作 | A 共有、B 分離、片側終了後も A が編集可能、明示終了後も B が編集可能 |
+| iOS Simulator | `d45722b`、iPhone 18 Pro、iOS 27.2、arm64、Xcode 27.2、Release | 23件成功、任意計測4件省略、失敗0件 |
 | iPhone実機 | ペアリング済みの端末に対する Xcode test | 端末がロックされ、テスト未起動。サンプル数0 |
 | 製品版 ÉCHO | 採用先での検証 | ライブラリの公開判定とは独立して追跡する |
 
-このリポジトリ内の synthetic fixture は、編集・undo/redo、保存成功と失敗、export、候補の生成、2つの利用者の状態共有を検証する。実際のÉCHO、実写真、GPU、AIサービス、永続データは検証していない。同梱の写真切替テストは A → B → A の選択と非同期結果の逆順到着を再現し、古い A が新しいプレビューを上書きしないことを確認する。取消非協調は Runtime の分離試験で確認する。Mac の合成ワークロードでの保持量と idle Task は下記の計測に記録した。同梱サンプルの Apple 実機操作とアプリ性能の確認、性能予算の確定は残る。
+このリポジトリ内の synthetic fixture は、編集・undo/redo、保存成功と失敗、export、候補の生成、2つの利用者の状態共有を検証する。実際のÉCHO、実写真、GPU、AIサービス、永続データは検証していない。同梱の写真切替テストは A → B → A の選択と非同期結果の逆順到着を再現し、古い A が新しいプレビューを上書きしないことを確認する。取消非協調は Runtime の分離試験で確認する。Mac の合成ワークロードでの保持量と idle Task は下記の計測に記録した。物理 iPhone の操作、同梱サンプルのアプリ性能と導入体験、性能予算の確定は残る。
 
 ## アイドル状態の保持量と Task
 
@@ -79,3 +81,22 @@ SOK_PREVIEW_SOAK_SECONDS=1800 swift test -c release \
 一つのテストプロセス内で、毎回 Machine を生成し、2利用者で編集・undo/redo、保存の成功・失敗、非同期書き出し、候補結果を確認してから所有者が閉じる。ログの `SOK_PREVIEW_SOAK` に経過時間と完了サイクル数を記録する。各 Effect 結果の待機は5秒を上限とする。短い起動確認には秒数を `2` に変更できる。
 
 この試行は合成ワークロードでの Runtime のライフサイクルを対象とする。Apple 実機の画面操作や、描画・CPU・保持メモリ・導入コード量の測定は、同梱サンプルを使った別の受入項目として記録する。
+
+
+`131c3319` では物理 Mac の Release 構成で 1,800.005 秒・6,820 サイクルが成功した。同じ SHA の別実行で各個体群50,000入力の短時間比較を行い、候補の p95 は 4.125–4.375 μs、p99 は 4.333–4.541 μs だった。比較用の旧版はタグ 0.4.0 の `84d7569`。これらは計測対象を記載した過去の結果で、`d45722b` の結果は上の環境表と [公開判定](alpha-release-review.ja.md) に記録する。 [計測 PR #59](https://github.com/hiroakissh/StateObservationKit/pull/59)
+
+## 同梱シナリオの再現
+
+対象 SHA、OS、`swift --version` を記録し、作業ツリーのルートで実行する。
+
+```bash
+./scripts/validate.sh
+swift test --filter EchoPreviewPrototypeTests
+make build-examples
+swift run StateObservationKitTimerExample
+```
+
+- 統合テストで合成データの編集、保存成功・失敗、undo/redo、非同期書き出し、候補結果、画面横断と A → B → A の逆順結果を確認する。
+- Mac の Sessions を二つのウインドウで開く。片側の Edit A で名前を変更し、もう片側の A に反映され、B の値が保持されることを確認する。編集したウインドウを閉じ、残った側で A が再編集できることを確かめる。Close A 後は Inspect A の `Session closed` と、Edit B で編集が受理されることを確認する。
+- 同じ候補 SHA の Xcode Release 構成を物理 iPhone で確認する。テスト件数、機種、OS、Release 設定、実操作の結果を記録する。Simulator の結果は別に記録する。
+- 同梱サンプルの描画・CPU・保持量と導入手順・変更行数を、同じ入力と操作区間で記録する。30分の合成試験は上記の手順で実行する。暫定性能予算の更新は #35 に根拠を記録し、独立レビューを通す。
