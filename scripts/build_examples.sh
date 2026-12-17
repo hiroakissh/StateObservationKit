@@ -20,7 +20,7 @@ export XDG_CACHE_HOME="$xdg_cache_root"
 export CLANG_MODULE_CACHE_PATH="$clang_module_cache_root"
 
 built_root_example=false
-if [[ -f "$repo_root/Examples/TimerApp/TimerExampleApp.swift" ]]; then
+if [[ "$(uname -s)" == Darwin && -f "$repo_root/Examples/TimerApp/TimerExampleApp.swift" ]]; then
     echo "[build-examples] swift build --product StateObservationKitTimerExample"
     swift build \
         --disable-sandbox \

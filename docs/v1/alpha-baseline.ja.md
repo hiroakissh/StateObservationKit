@@ -43,4 +43,20 @@ Release の追加試験では、Machine の生成、1万入力、明示終了、
 | iPhone実機 | ペアリング済みの端末に対する Xcode test | 端末がロックされ、テスト未起動。サンプル数0 |
 | 実際のÉCHO | 代表機能での統合、写真切替・逆順、30分操作、性能と導入コード量 | 未実施 |
 
-このリポジトリ内の synthetic fixture は、編集・undo/redo、保存成功と失敗、export、候補の生成、2つの利用者の状態共有を検証する。実際のÉCHO、実写真、GPU、AIサービス、永続データは検証していない。逆順・取消非協調は Runtime の分離試験で一部検証済み。アプリ上の写真切替とは区別する。Machine ごとの保持メモリ、idle 時の Task 数、30分操作は未計測なので性能予算の確定は保留する。
+このリポジトリ内の synthetic fixture は、編集・undo/redo、保存成功と失敗、export、候補の生成、2つの利用者の状態共有を検証する。実際のÉCHO、実写真、GPU、AIサービス、永続データは検証していない。同梱の写真切替テストは A → B → A の選択と非同期結果の逆順到着を再現し、古い A が新しいプレビューを上書きしないことを確認する。取消非協調は Runtime の分離試験で確認する。Machine ごとの保持メモリ、idle 時の Task 数、30分操作は未計測なので性能予算の確定は保留する。
+
+## プレビューの長時間ライフサイクル試行
+
+同梱の合成テストを、物理 Mac の Release 構成で任意に30分実行できる。通常の CI では省略する。
+
+```bash
+git rev-parse HEAD
+swift --version
+sw_vers
+SOK_PREVIEW_SOAK_SECONDS=1800 swift test -c release \
+  --filter EchoPreviewPrototypeTests/testOptInPreviewLifecycleSoak
+```
+
+一つのテストプロセス内で、毎回 Machine を生成し、2利用者で編集・undo/redo、保存の成功・失敗、非同期書き出し、候補結果を確認してから所有者が閉じる。ログの `SOK_PREVIEW_SOAK` に経過時間と完了サイクル数を記録する。各 Effect 結果の待機は5秒を上限とする。短い起動確認には秒数を `2` に変更できる。
+
+この試行は合成ワークロードでの Runtime のライフサイクルを対象とする。Apple 実機の画面操作や、描画・CPU・保持メモリ・導入コード量の測定は、同梱サンプルを使った別の受入項目として記録する。
