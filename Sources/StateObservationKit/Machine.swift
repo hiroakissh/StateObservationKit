@@ -1,3 +1,4 @@
+import Foundation
 #if canImport(Observation)
 import Observation
 #endif
@@ -17,6 +18,29 @@ public enum MachineReceipt<Rejection: Sendable>: Sendable {
 
 extension MachineReceipt: Equatable where Rejection: Equatable {}
 
+@MainActor
+private final class MachineTraceState {
+    private let machine = UUID()
+    private let options: MachineTraceOptions
+    private var sequence: UInt64 = 0
+    private(set) var failures = 0
+
+    init(_ options: MachineTraceOptions) { self.options = options }
+
+    func nextSequence() -> UInt64 {
+        sequence &+= 1
+        return sequence
+    }
+
+    func emit(sequence: UInt64, cause: UInt64?, outcome: MachineTraceRecord.Outcome) {
+        do {
+            try options.sink(.init(machine: machine, label: options.label, sequence: sequence, cause: cause, outcome: outcome))
+        } catch {
+            failures += 1
+        }
+    }
+}
+
 /// Owns one feature's state and its lifecycle on the MainActor.
 #if canImport(Observation)
 @Observable
@@ -26,6 +50,7 @@ public final class Machine<Definition: MachineDefinition> {
     public private(set) var state: Definition.State
     public private(set) var isClosed = false
     private let definition: Definition
+    private let trace: MachineTraceState?
     private let effects: MachineEffectQueue<Definition>?
     private let output: (@MainActor (Definition.Output) -> Void)?
     #if canImport(Observation)
@@ -38,13 +63,19 @@ public final class Machine<Definition: MachineDefinition> {
         definition: Definition,
         initial: Definition.State,
         effects: MachineEffectConfiguration<Definition>? = nil,
+        trace: MachineTraceOptions? = nil,
         output: (@MainActor (Definition.Output) -> Void)? = nil
     ) {
         self.definition = definition
         self.state = initial
+        self.trace = trace.map(MachineTraceState.init)
         self.effects = effects.map(MachineEffectQueue.init(configuration:))
         self.output = output
     }
+
+    /// Number of enabled trace sink calls that threw. This count does not
+    /// include events evicted by a recorder's retention budget.
+    public var traceSinkFailureCount: Int { trace?.failures ?? 0 }
 
     /// Exposes read and intent permissions without transferring lifecycle ownership.
     public func session() -> MachineSession<Definition> {
@@ -68,15 +99,27 @@ public final class Machine<Definition: MachineDefinition> {
 
     @discardableResult
     public func send(_ intent: Definition.Intent) -> MachineReceipt<Definition.Rejection> {
-        admit(.intent(intent))
+        admit(.intent(intent), cause: nil)
     }
 
-    private func admit(_ input: MachineInput<Definition.Intent, Definition.Event>) -> MachineReceipt<Definition.Rejection> {
+    private func admit(
+        _ input: MachineInput<Definition.Intent, Definition.Event>,
+        cause: UInt64?
+    ) -> MachineReceipt<Definition.Rejection> {
         guard !isClosed else { return .closed }
         guard !isProcessing else { return .reentrant }
         isProcessing = true
         defer { isProcessing = false }
+        let sequence = trace?.nextSequence()
+        let receipt = apply(input, sequence: sequence)
+        if let sequence { trace?.emit(sequence: sequence, cause: cause, outcome: receipt.traceOutcome) }
+        return receipt
+    }
 
+    private func apply(
+        _ input: MachineInput<Definition.Intent, Definition.Event>,
+        sequence: UInt64?
+    ) -> MachineReceipt<Definition.Rejection> {
         switch definition.transition(from: state, on: input) {
         case .commit(let next, let effect, let output):
             let admission = preflight(effect: effect, output: output)
@@ -84,13 +127,13 @@ public final class Machine<Definition: MachineDefinition> {
             // No other admission can claim the accepted slot before publication.
             // Start work only after the state write has completed.
             state = next
-            schedule(effect, policy: admission.policy)
+            schedule(effect, policy: admission.policy, cause: sequence)
             if let output { self.output?(output) }
             return .committed
         case .stay(let effect, let output):
             let admission = preflight(effect: effect, output: output)
             if let rejection = admission.rejection { return rejection }
-            schedule(effect, policy: admission.policy)
+            schedule(effect, policy: admission.policy, cause: sequence)
             if let output { self.output?(output) }
             return .stayed
         case .reject(let rejection):
@@ -108,6 +151,7 @@ public final class Machine<Definition: MachineDefinition> {
         defer { isProcessing = false }
         isClosed = true
         effects?.close()
+        if let sequence = trace?.nextSequence() { trace?.emit(sequence: sequence, cause: nil, outcome: .closed) }
         return true
     }
 
@@ -129,14 +173,28 @@ public final class Machine<Definition: MachineDefinition> {
 
     private func schedule(
         _ effect: Definition.Effect?,
-        policy: MachineEffectPolicy<Definition.EffectKey>?
+        policy: MachineEffectPolicy<Definition.EffectKey>?,
+        cause: UInt64?
     ) {
         guard let effect, let policy else { return }
         effects?.enqueue(effect, policy: policy) { [weak self] event in
-            _ = self?.admit(.event(event))
+            _ = self?.admit(.event(event), cause: cause)
         }
     }
 
+}
+
+private extension MachineReceipt {
+    var traceOutcome: MachineTraceRecord.Outcome {
+        switch self {
+        case .committed: .committed
+        case .stayed: .stayed
+        case .rejected, .reentrant: .rejected
+        case .effectUnavailable, .outputUnavailable: .unavailable
+        case .effectCapacityExceeded: .capacityExceeded
+        case .closed: .closed
+        }
+    }
 }
 
 /// A non-owning handle suitable for an application consumer or a View.
