@@ -17,14 +17,7 @@ ESCAPE = re.compile(
     r"|\b(?:unsafeBitCast|assumeIsolated)\s*[({]"
 )
 TEST_IMPORT = re.compile(r"\bimport\s+(?:\w+\s+)?(?:StateObservationKitTesting|XCTest|Testing)\b")
-LEGACY = {
-    "Sources/StateObservationKit/ObservationTrace.swift":
-        "public final class ObservationTraceRecorder<State: Sendable, Action: Sendable>: @unchecked Sendable {",
-    "Sources/StateObservationKit/Core/TransitionRecorder.swift":
-        "public final class TransitionRecorder<T: TransitionType>: @unchecked Sendable {",
-    "Sources/StateObservationKitTesting/StateSequenceRecorder.swift":
-        "public final class StateSequenceRecorder<State: Sendable>: @unchecked Sendable {",
-}
+
 
 
 def graph_errors(manifest):
@@ -61,8 +54,7 @@ def source_errors(path, source):
             errors.append(f"{path}:{index}: test-only import in production or sample")
     for match in ESCAPE.finditer(checked):
         index = checked.count("\n", 0, match.start())
-        if LEGACY.get(path) != lines[index].strip():
-            errors.append(f"{path}:{index + 1}: unapproved Swift safety escape hatch")
+        errors.append(f"{path}:{index + 1}: unapproved Swift safety escape hatch")
     return errors
 
 

@@ -1,5 +1,5 @@
+#if canImport(SwiftUI) && canImport(Observation)
 import SwiftUI
-import StateObservationKit
 
 @main
 struct TimerExampleApp: App {
@@ -10,9 +10,12 @@ struct TimerExampleApp: App {
             TabView {
                 TimerExampleView(duration: 25)
                     .tabItem { Label("Timer", systemImage: "timer") }
+                FormSubmissionView(service: PreviewSubmissionService())
+                    .tabItem { Label("Form", systemImage: "square.and.pencil") }
                 SessionWorkspace(owners: sessionOwners)
                     .tabItem { Label("Sessions", systemImage: "square.stack") }
             }
         }
     }
 }
+#endif

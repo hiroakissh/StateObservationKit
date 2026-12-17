@@ -1,0 +1,4 @@
+import StateObservationKit
+
+typealias OldObservationRuntime = ObservationDrivenStateMachine
+typealias OldTransitionRuntime = TransitionDrivenStateMachine

@@ -1,5 +1,7 @@
 # StateObservationKit Roadmap 2026
 
+> The 2026 quarterly plan references 0.x API names. See the [1.0 contract](docs/v1/contract.ja.md) for the Alpha API.
+
 [日本語](ROADMAP.ja.md) | [README](README.md) | [Architecture](docs/architecture.md)
 
 This roadmap describes the intended direction of StateObservationKit through 2026. It is meant to communicate project direction and design philosophy, not a strict release contract.

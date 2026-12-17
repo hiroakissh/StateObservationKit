@@ -1,5 +1,7 @@
 # StateMachine Design Guide
 
+> This document describes the 0.x design and API. For the Alpha API, see the [current architecture](architecture.md).
+
 This document defines **StateMachine design rules** for StateObservationKit.
 
 Goals:
