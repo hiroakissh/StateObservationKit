@@ -1,5 +1,7 @@
 # Q4 実行計画
 
+> この文書は 0.x の設計・実装記録です。Alpha の公開 API と利用方法は [現行ガイド](usage.md) を参照してください。
+
 この文書は `ROADMAP.ja.md` の 2026 Q4「Production Readiness and Ecosystem」を、TransitionDriven と ObservationDriven の両方を対象にした実装計画へ落とし込みます。
 
 ## 目的

@@ -1,6 +1,6 @@
 # StateObservationKit 1.0 統合契約
 
-[追跡計画 #35](https://github.com/hiroakissh/StateObservationKit/issues/35) · [Foundation #36](https://github.com/hiroakissh/StateObservationKit/issues/36) · [現行 0.4.x のアーキテクチャ](../architecture.ja.md)
+[追跡計画 #35](https://github.com/hiroakissh/StateObservationKit/issues/35) · [Foundation #36](https://github.com/hiroakissh/StateObservationKit/issues/36) · [公開済み 0.4.1 のアーキテクチャ](https://github.com/hiroakissh/StateObservationKit/blob/0.4.1/docs/architecture.ja.md)
 
 この文書は 1.0 の設計基準です。以下の型名と挙動は目標です。0.4.x の `Action`、`dispatch`、二つの Machine、および Observation Machine の非同期 `send` は現行の別契約として扱います。1.0 の公開面は実装・検証・レビューが完了するまで確定しません。
 

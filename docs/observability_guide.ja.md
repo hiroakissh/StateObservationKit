@@ -1,5 +1,7 @@
 # Observation 観測・デバッグガイド
 
+> この文書は 0.x の設計・実装記録です。Alpha の公開 API と利用方法は [現行ガイド](usage.md) を参照してください。
+
 `ObservationDrivenStateMachine` は、UIへ公開する状態だけでなく、Actionの実行順序も開発時に観測できます。観測は状態変更の経路から分離され、Reducer queueの順序保証を維持します。
 
 ## イベントのライフサイクル
@@ -41,14 +43,14 @@ _ = await machine.send(.start)
 
 recorder.snapshot              // ordered lifecycle events
 recorder.acceptedActions       // committed actions only
-recorder.stateSequence         // initial state + committed states
+recorder.stateSequence         // baseline + retained committed states
 ```
 
-`ObservationTraceRecorder` はスレッドセーフなスナップショットを提供します。失敗や無効入力を含めた実行順序を調べるときは `snapshot` を使い、確定した状態列だけを検証するときは `stateSequence` を使います。
+`ObservationTraceRecorder` はスレッドセーフなスナップショットを提供します。既定では直近1,024件を保持します。`capacity:` で変更でき、`discardedEventCount` で破棄件数を確認できます。`stateSequence` の先頭は保持範囲の直前に確定した状態です。型付き recorder と handler はアプリの値を含むため、ローカルに限定し、機密値を渡さないでください。失敗や無効入力を含めた実行順序を調べるときは `snapshot` を使い、確定した状態列だけを検証するときは `stateSequence` を使います。
 
 ## Logger
 
-ログ出力先はアプリケーション側で決められます。
+ログ出力先はアプリケーション側で決められます。標準メッセージは連番、phase、pending 件数を出力します。
 
 ```swift
 let logger = ObservationTraceLogger { message in
@@ -77,7 +79,7 @@ LoggerのsinkはMachineのMainActor上で呼ばれるため、重い処理や同
 
 ## Debug Overlay
 
-ObservationとSwiftUIが利用できる環境では、Machineの状態、最後のAction、Reducerのphase、pending数を表示できます。
+ObservationとSwiftUIが利用できる環境では、Reducerのphaseとpending数を表示できます。
 
 ```swift
 let model = TimerExampleScreenModel()

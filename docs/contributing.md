@@ -21,22 +21,22 @@ StateObservationKit への貢献を歓迎します。本ガイドでは、Pull R
 
 - Q2 の変更: `docs/q2_execution_plan.ja.md`
 - Q1 の変更: `docs/q1_execution_plan.ja.md`
-- Clean Architecture 統合の変更: `docs/clean_architecture_guide.ja.md`
-- Observation 観測性・Debug Overlay の変更: `docs/observability_guide.ja.md`
+- Clean Architecture 統合の変更: `docs/architecture.ja.md`
+- 観測性・Trace の変更: `docs/v1/trace.ja.md`
 - Q4 の変更: `docs/q4_execution_plan.ja.md`
 
 ## 開発方針
-- 新しい StateMachine 型を追加する場合は、`ObservationDrivenStateMachine` または `TransitionDrivenStateMachine` を拡張し、既存の API と一貫した設計を保ってください。
+- 機能を追加する場合は、新しい `MachineDefinition` を定義し、状態管理に `Machine` を使ってください。
 - 状態や入力を追加する際は、すべてのケースを列挙したテストを用意し、`default` ケースに依存しない遷移を保証してください。
 - `docs/architecture.md` に記載の依存方向 `View -> StateMachine -> UseCase / Domain -> Infrastructure` を満たしていることを確認してください。
 - UseCase や Infrastructure は Protocol / Environment 経由で注入し、StateMachine や View の中で concrete 実装を生成しないでください。
 - 対象タスクを該当四半期の実行計画（Q1/Q2）にある Milestone / Issue へ紐付けてから着手してください。
 
 ## コード品質
-- 副作用を伴う処理は UseCase で実装し、StateMachine では `dispatch(_:)` を通じた状態制御に集中してください。
+- 副作用を伴う処理は UseCase で実装し、StateMachine では `send(_:)` を通じた状態制御に集中してください。
 - Observation 対応のコンポーネントでは、`@Observable` / `@Bindable` を適切に適用し、`canImport` ガードを忘れないようにします。
-- テストでは `Testing/` 配下のモックやスタブを活用し、副作用のない状態遷移ロジックを重点的に検証してください。
-- 設計概念の説明には `Intent` を使ってよいですが、current public API を説明する場合は `Action` / `ActionType` を優先してください。
+- テストでは `StateObservationKitTesting` の `TestMachine` と制御可能な Serviceを活用し、副作用のない状態遷移ロジックを重点的に検証してください。
+- 公開入力を Intent、サービス処理結果の内部入力を Event と呼びます。
 
 ## Pull Request の流れ
 1. 変更内容を roadmap のどの四半期と Issue に対応づけるか明記します。
