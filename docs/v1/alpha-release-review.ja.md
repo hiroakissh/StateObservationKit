@@ -1,10 +1,13 @@
 # 0.5.0-alpha.1 公開判定
 
-**No-Go。** 最新の iOS 検証対象は `develop` の `ac32478407d978bad5bffb1a6c066ef6ee339e4b`。公開候補 SHA の必須 CI・独立レビューと、アプリ性能・導入体験の証拠が揃うまで、VERSION 更新・タグ・GitHub Release を保留する。iPhone 実機は任意で、操作・計測は未実施。公開契約の最終確認は後続の RC・Stable に残す。 [品質ゲート #35](https://github.com/hiroakissh/StateObservationKit/issues/35) · [公開判定 #47](https://github.com/hiroakissh/StateObservationKit/issues/47)
+**No-Go。** 検証候補は `4a25e49fb6e71a88af35c1fb7da662b73a38a29a`。アプリ性能の同条件比較・予算判定と、最終公開候補 SHA の必須 CI・独立レビューが揃うまで、VERSION 更新・タグ・GitHub Release を保留する。iPhone 実機は任意で未実施。公開契約の最終確認は後続の RC・Stable に残す。 [品質ゲート #35](https://github.com/hiroakissh/StateObservationKit/issues/35) · [公開判定 #47](https://github.com/hiroakissh/StateObservationKit/issues/47)
 
-## 現在の iOS 検証
+## 現在の候補で確認したこと
 
-`ac32478407d978bad5bffb1a6c066ef6ee339e4b` を iPhone 18 Pro（iOS 27.2、arm64）、Xcode 27.2（27B52）の Release 構成で確認した。パッケージの標準スイートは24件成功、任意計測4件省略、失敗0件。同梱 TimerApp を組み込んだ iOS ホストの画面テストは1件成功。Edit A から Inspect A への反映、B の初期値の維持、画面を離れた後の A の再編集、Close A 後の閉鎖表示と B の編集を確認した。 [操作手順](alpha-baseline.ja.md#同梱シナリオの再現)
+- GitHub の候補 SHA への push で CI 5件と書式1件が成功。 [CI](https://github.com/hiroakissh/StateObservationKit/actions/runs/50190925644) · [Format](https://github.com/hiroakissh/StateObservationKit/actions/runs/50190925570)
+- iPhone 18 Pro Simulator（iOS 27.2、arm64、Xcode 27.2）の Release 標準スイートは25件成功、任意計測4件省略、失敗0件。同梱 TimerApp の Sessions 画面テスト1件が成功し、A の共有、B の分離、画面離脱後の A の再編集、Close A 後の閉鎖表示と B の編集を確認した。 [操作手順](alpha-baseline.ja.md#同梱シナリオの再現)
+- 初回導入は5工程。空の SwiftPM パッケージを初期化し、公開 Git の候補 SHA と製品・最低 OS をマニフェストに指定し、README の Counter を転記し、`updateCounter() == 1` のテストを追加し、依存解決・Release ビルド・テストを実行した。テストは1件成功。空行を除きマニフェスト16行、利用コード20行、テスト5行。 [導入手順](../../README.ja.md#swiftpm-で-alpha-候補を試す)
+- Mac と Simulator の短時間比較は各構成50,000サンプル。同梱シナリオの CPU は候補1試行のみで性能合否に使わず、描画とライブ割当は欠測。 [計測結果と次の手順](alpha-baseline.ja.md#候補-4a25e49-の短時間比較) · [計測 #46](https://github.com/hiroakissh/StateObservationKit/issues/46)
 
 ## 以前の候補で確認したこと
 
@@ -22,7 +25,7 @@
 ## 過去の計測と残る証拠
 
 - `131c3319` の物理 Mac Release で、各ケース50,000入力の短時間比較と、30分・6,820サイクルの合成ライフサイクル試行を別々に実施した。旧版は比較用に固定した公開タグ `0.4.0`。現在の公開版は `0.4.1`。 [計測 #59](https://github.com/hiroakissh/StateObservationKit/pull/59) · [0.4.1](https://github.com/hiroakissh/StateObservationKit/releases/tag/0.4.1)
-- idle Task と保持量の Mac 合成計測は Runtime 候補 `cffe1bd` の記録。候補 SHA に対応する描画・CPU・保持量・導入体験の証拠と、既存目標に沿った性能予算の確定が残る。 [計測手順](alpha-baseline.ja.md#アイドル状態の保持量と-task) · [#63](https://github.com/hiroakissh/StateObservationKit/pull/63)
+- idle Task と保持量の Mac 合成計測は Runtime 候補 `cffe1bd` の記録。候補 SHA に対応する描画・CPU・保持量の比較と、既存目標に沿った性能予算の確定が残る。 [計測手順](alpha-baseline.ja.md#アイドル状態の保持量と-task) · [#63](https://github.com/hiroakissh/StateObservationKit/pull/63)
 - 同梱シナリオの描画・CPU・保持量は、条件を揃えた Simulator の比較・回帰結果として扱う。macOS の結果と分け、候補 SHA、機種・OS、Xcode、Release 設定、操作区間、試行数を記録する。iPhone 実機の性能・消費電力は未測定。 [#43](https://github.com/hiroakissh/StateObservationKit/issues/43) · [#46](https://github.com/hiroakissh/StateObservationKit/issues/46)
 
 同梱サンプルと再現可能な統合テストをライブラリ公開の証拠に使う。製品版 ÉCHO は採用先として独立して追跡する。 [同梱シナリオの手順](alpha-baseline.ja.md#同梱シナリオの再現)

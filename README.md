@@ -4,6 +4,38 @@
 
 StateObservationKit is a Swift package for typed state transitions and effect admission in SwiftUI apps. This branch contains the Alpha candidate for 1.0. See the [0.4.0 README](https://github.com/hiroakissh/StateObservationKit/blob/0.4.0/README.md) for the published 0.4 API.
 
+## Try the Alpha candidate with SwiftPM
+
+These instructions use the Alpha API on develop. For the published 0.4.1 API, see the [0.4.1 README](https://github.com/hiroakissh/StateObservationKit/blob/0.4.1/README.md). To try a newer candidate, read the develop SHA with the command below and pin the reviewed SHA as the revision. The manifest uses the verified candidate.
+
+```bash
+git ls-remote https://github.com/hiroakissh/StateObservationKit.git refs/heads/develop
+```
+
+In an empty directory, run `swift package init --type library --name AlphaConsumer` and replace the generated `Package.swift` with the following.
+
+```swift
+// swift-tools-version: 6.2
+import PackageDescription
+
+let package = Package(
+    name: "AlphaConsumer",
+    platforms: [.macOS(.v14)],
+    products: [.library(name: "AlphaConsumer", targets: ["AlphaConsumer"])],
+    dependencies: [
+        .package(url: "https://github.com/hiroakissh/StateObservationKit.git", revision: "4a25e49fb6e71a88af35c1fb7da662b73a38a29a")
+    ],
+    targets: [
+        .target(name: "AlphaConsumer", dependencies: [
+            .product(name: "StateObservationKit", package: "StateObservationKit")
+        ]),
+        .testTarget(name: "AlphaConsumerTests", dependencies: ["AlphaConsumer"])
+    ]
+)
+```
+
+Put the Counter example below in `Sources/AlphaConsumer/AlphaConsumer.swift`, then run `swift package resolve` and `swift build -c release`.
+
 ## Usage
 
 A `MachineDefinition` defines state and inputs. Public inputs are intents, and service results arrive as internal events. The `Machine` owns state and lifecycle on the main actor. A view receives a `MachineSession` to observe state and send intents. A synchronous `send` returns an admission receipt. Effects can deliver internal events later.
