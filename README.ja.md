@@ -4,6 +4,38 @@
 
 StateObservationKit は、SwiftUI 向けに型付きの状態遷移と副作用の受付を提供する Swift パッケージです。このブランチは 1.0 に向けた Alpha 候補です。公開済み 0.4 系の API は [0.4.0 の README](https://github.com/hiroakissh/StateObservationKit/blob/0.4.0/README.ja.md) を参照してください。
 
+## SwiftPM で Alpha 候補を試す
+
+以下は develop の Alpha API 向けです。公開版 0.4.1 を使う場合は [0.4.1 の README](https://github.com/hiroakissh/StateObservationKit/blob/0.4.1/README.ja.md) を参照してください。新しい候補を試す場合は次のコマンドで develop の SHA を調べ、確認した SHA を `revision` に固定します。下の例は検証済みの SHA を指定しています。
+
+```bash
+git ls-remote https://github.com/hiroakissh/StateObservationKit.git refs/heads/develop
+```
+
+空のディレクトリで `swift package init --type library --name AlphaConsumer` を実行し、生成された `Package.swift` を次の内容に置き換えます。
+
+```swift
+// swift-tools-version: 6.2
+import PackageDescription
+
+let package = Package(
+    name: "AlphaConsumer",
+    platforms: [.macOS(.v14)],
+    products: [.library(name: "AlphaConsumer", targets: ["AlphaConsumer"])],
+    dependencies: [
+        .package(url: "https://github.com/hiroakissh/StateObservationKit.git", revision: "4a25e49fb6e71a88af35c1fb7da662b73a38a29a")
+    ],
+    targets: [
+        .target(name: "AlphaConsumer", dependencies: [
+            .product(name: "StateObservationKit", package: "StateObservationKit")
+        ]),
+        .testTarget(name: "AlphaConsumerTests", dependencies: ["AlphaConsumer"])
+    ]
+)
+```
+
+下の Counter を `Sources/AlphaConsumer/AlphaConsumer.swift` に置き、`swift package resolve` と `swift build -c release` を実行します。
+
 ## 使い方
 
 `MachineDefinition` で状態と入力を定義します。公開入力は Intent、サービスからの内部入力は Event です。`Machine` が MainActor 上で状態と終了を管理し、`MachineSession` を渡された View が状態を観測して Intent を送ります。`send` は同期的に受付結果を返し、Effect の結果は後から内部 Event として届きます。

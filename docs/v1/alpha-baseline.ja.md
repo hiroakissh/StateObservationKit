@@ -85,6 +85,17 @@ SOK_PREVIEW_SOAK_SECONDS=1800 swift test -c release \
 
 `131c3319` では物理 Mac の Release 構成で 1,800.005 秒・6,820 サイクルが成功した。同じ SHA の別実行で各個体群50,000入力の短時間比較を行い、候補の p95 は 4.125–4.375 μs、p99 は 4.333–4.541 μs だった。比較用の旧版はタグ 0.4.0 の `84d7569`。これらは計測対象を記載した過去の結果で、`d45722b` の結果は上の環境表と [公開判定](alpha-release-review.ja.md) に記録する。 [計測 PR #59](https://github.com/hiroakissh/StateObservationKit/pull/59)
 
+## 候補 `4a25e49` の短時間比較
+
+Release で 1・10・100・1,000 Machine を、それぞれ同じ入力10,000回×5反復（実装ごとに50,000サンプル）で比較した。0.4.0（`84d7569`）の更新時間には `await` が含まれる。
+
+| 環境 | 候補 p95（µs） | 候補 p99（µs） |
+| --- | ---: | ---: |
+| Apple M1、macOS 27.2.1、Swift 6.4.2 | 4.333–4.417 | 4.458–4.625 |
+| iPhone 18 Pro Simulator、iOS 27.2（24B8117）、arm64、Xcode 27.2（27B52） | 3.792–4.125 | 3.917–4.291 |
+
+同じ Simulator の同梱ホストでは、1試行の操作区間（待機5秒、操作28.33秒、待機10.01秒）で対象プロセスの推定 CPU 時間は11.55秒だった。自動操作と割り当て計測を併用した参考値で、比較対照がないため性能合否は未判定。Hitches は同 Simulator で非対応、ライブ割当量は欠測。iPhone 実機計測は任意で未実施。
+
 ## 同梱シナリオの再現
 
 対象 SHA、OS、`swift --version` を記録し、作業ツリーのルートで実行する。
@@ -100,4 +111,4 @@ swift run StateObservationKitTimerExample
 - Mac の Sessions を二つのウインドウで開く。片側の Edit A で名前を変更し、もう片側の A に反映され、B の値が保持されることを確認する。編集したウインドウを閉じ、残った側で A が再編集できることを確かめる。Close A 後は Inspect A の `Session closed` と、Edit B で編集が受理されることを確認する。
 - 同じ候補 SHA を iPhone Simulator の Xcode Release 構成で検証する。パッケージのルートから `xcodebuild test -scheme StateObservationKit-Package -configuration Release -destination 'platform=iOS Simulator,id=<UDID>' -parallel-testing-enabled NO ENABLE_TESTABILITY=YES` を実行する。SHA、機種、OS、Xcode、構成、成功・省略・失敗件数を記録する。
 - 同じ SHA をローカルパッケージとして参照し、`Examples/TimerApp` をそのまま組み込んだ iOS アプリを Release で起動する。Sessions の Edit A で `A-check-01` を入力し、Inspect A に反映され、Edit B では `B` のままであることを確かめる。Edit A に戻って `A-check-01-02` に更新する。Close A 後は Inspect A に `Session closed` が出て、Edit B は `B-check-01` に更新できることを確かめる。
-- 描画・CPU・保持量を比較するときは、同じホスト、シミュレータ機種・OS、Xcode、Release 設定、入力、試行数を使う。ウォームアップ後、Sessions 表示から5秒待機して上記の操作を行い、B の更新後も10秒記録する。操作区間のフレーム時間・ヒッチ、プロセス CPU 時間・主要スタック、開始時・編集後・終了時のライブ割当バイト数を記録する。導入手順・変更行数、既存の30分合成試験と macOS の結果も別に記録する。iPhone 実機計測は任意で、未測定なら明記する。Simulator の結果は比較・回帰用とし、iPhone 実機の性能・消費電力は保証しない。暫定性能予算の変更は根拠を記録し、独立レビューを通す。 [品質ゲート #35](https://github.com/hiroakissh/StateObservationKit/issues/35) · [計測 #46](https://github.com/hiroakissh/StateObservationKit/issues/46)
+- 描画・CPU・保持量を比較するときは、同じホスト、シミュレータ機種・OS、Xcode、Release 設定、入力、試行数を使う。ウォームアップと各計測試行を分け、毎回アプリを終了して起動し直し、未編集・未終了の A と B を確認する。比較対象ごとに同じ試行数と記録手段を事前に決める。Sessions 表示から5秒待機して上記の操作を行い、B の更新後も10秒記録する。操作区間のフレーム時間・ヒッチ、プロセス CPU 時間・主要スタック、開始時・編集後・終了時のライブ割当バイト数を記録する。導入手順・変更行数、既存の30分合成試験と macOS の結果も別に記録する。iPhone 実機計測は任意で、未測定なら明記する。Simulator の結果は比較・回帰用とし、iPhone 実機の性能・消費電力は保証しない。暫定性能予算の変更は根拠を記録し、独立レビューを通す。 [品質ゲート #35](https://github.com/hiroakissh/StateObservationKit/issues/35) · [計測 #46](https://github.com/hiroakissh/StateObservationKit/issues/46)
