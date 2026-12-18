@@ -23,7 +23,7 @@ concurrency:
 jobs:
   release-governance:
     name: Release Governance
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     env:
       HEAD_REF: ${{ github.head_ref }}
       BASE_REF: ${{ github.base_ref }}
