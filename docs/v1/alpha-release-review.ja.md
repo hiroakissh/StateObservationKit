@@ -1,6 +1,17 @@
 # 0.5.0-alpha.1 公開判定
 
-**No-Go。** 検証候補は `4a25e49fb6e71a88af35c1fb7da662b73a38a29a`。アプリ性能の同条件比較・予算判定と、最終公開候補 SHA の必須 CI・独立レビューが揃うまで、VERSION 更新・タグ・GitHub Release を保留する。iPhone 実機は任意で未実施。公開契約の最終確認は後続の RC・Stable に残す。 [品質ゲート #35](https://github.com/hiroakissh/StateObservationKit/issues/35) · [公開判定 #47](https://github.com/hiroakissh/StateObservationKit/issues/47)
+## 追加計測とリリース準備の判定（2026-12-19）
+
+**リリース用 PR の準備は可。公開は保留。** この判定の計測対象は `d08637295941b710816023109e4c00e7e15888a6`。公開候補コミット自身の iOS Simulator Release 標準テスト・未改変の同梱 Sessions UI、macOS の動作確認、必須 CI・書式、独立レビューを確認する。下の計測値は公開候補コミット上で再計測した値とは扱わない。
+
+| 環境 | 45秒の操作区間の CPU 中央値（候補 / 純 SwiftUI） | 10秒待機後のライブ malloc 増分中央値（候補 / 対照） |
+| --- | ---: | ---: |
+| Mac（Apple M1、macOS 27.2.1、Xcode 27.2、Release） | 4.008775 / 3.947167 秒（+1.56%） | 3,785,024 / 3,734,864 B（+50,160 B） |
+| iPhone 18 Pro Simulator（iOS 27.2、Xcode 27.2、Release） | 5.762059 / 5.721401 秒（+0.71%） | 10,796,448 / 10,722,336 B（+74,112 B） |
+
+各環境で候補・対照を別プロセスで各3回。Mac の順序は対照・候補・候補・対照・対照・候補。待機5秒、同じ画面操作を含む45秒の計測区間、追加待機10秒。Mac の6試行すべてで開始・完了条件が成立し、XCTest 成功。スタック採取は別の試行で各構成10秒。主スレッドのイベント待機に加え AppKit のイベント・アクセシビリティ、SwiftUI の処理を観測した。時系列のサンプルであり、フレーム時間の測定でも関数ごとのCPU専有時間でもない。
+
+事前に記録し独立レビューした CPU +10%、ライブ malloc 増分 +512 KiB の暫定警戒線を、同環境内の比較で追加調査を始める目安として用いる。今回の中央値は両環境とも警戒線内。同等性、リーク不在、実機性能の保証ではなく、#35 の合成 Runtime/idle の予算とは別。試行条件と iOS 結果は [#47](https://github.com/hiroakissh/StateObservationKit/issues/47#issuecomment-7858404817) を参照。描画だけは [#46](https://github.com/hiroakissh/StateObservationKit/issues/46) で Beta 前まで追跡。iPhone 実機は任意。製品版 ÉCHO は独立。
 
 ## Alpha 公開条件の範囲変更（2026-12-18）
 
@@ -8,7 +19,7 @@
 
 追加計測候補 `22113be2e8f44389e172d0865cbf890a13630f0e` の iOS Simulator Release では、文字入力・画面遷移・セッション共有と分離を同条件で確認した。45秒の操作中の CPU 時間中央値は候補 5.687 秒、純 SwiftUI 5.645 秒（各3回、範囲は重複）。ライブ malloc は各1回の参考値であり、メモリ予算の合格を意味しない。Simulator の XCTest は画面操作に成功したが描画指標を返さず、macOS 記録は空き容量保護のため中断した。 [測定条件と結果 #46](https://github.com/hiroakissh/StateObservationKit/issues/46#issuecomment-7829630601)
 
-**No-Go は維持。** 描画以外の性能予算と同条件の比較、導入体験、機能とライフサイクル・診断の契約は据え置く。公開候補 SHA の iOS Simulator Release 標準テストと同梱画面操作、macOS 検証、必須 CI、独立レビュー、重大な未解決なしを確認してから既存の VERSION・タグ・GitHub Release の手順へ進む。製品版 ÉCHO は独立。
+この範囲変更は描画の定量比較だけに適用する。公開候補 SHA の iOS Simulator Release 標準テストと同梱画面操作、macOS 検証、必須 CI、独立レビュー、重大な未解決なしを確認してから既存の VERSION・タグ・GitHub Release の手順へ進む。製品版 ÉCHO は独立。
 
 ## 現在の候補で確認したこと
 
