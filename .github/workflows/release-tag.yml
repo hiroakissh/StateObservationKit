@@ -130,6 +130,10 @@ jobs:
           if [[ -n "$PREVIOUS_VERSION" ]] && git rev-parse -q --verify "refs/tags/$PREVIOUS_VERSION" >/dev/null; then
             args+=(--notes-start-tag "$PREVIOUS_VERSION")
           fi
+          release_notes="docs/releases/$VERSION.md"
+          if [[ -f "$release_notes" ]]; then
+            args+=(--notes "$(cat "$release_notes")")
+          fi
           if [[ "$VERSION" == *-* ]]; then
             args+=(--prerelease --latest=false)
           else
