@@ -11,7 +11,7 @@
 
 各環境で候補・対照を別プロセスで各3回。Mac の順序は対照・候補・候補・対照・対照・候補。待機5秒、同じ画面操作を含む45秒の計測区間、追加待機10秒。Mac の6試行すべてで開始・完了条件が成立し、XCTest 成功。スタック採取は別の試行で各構成10秒。主スレッドのイベント待機に加え AppKit のイベント・アクセシビリティ、SwiftUI の処理を観測した。時系列のサンプルであり、フレーム時間の測定でも関数ごとのCPU専有時間でもない。
 
-事前に記録し独立レビューした CPU +10%、ライブ malloc 増分 +512 KiB の暫定警戒線を、同環境内の比較で追加調査を始める目安として用いる。今回の中央値は両環境とも警戒線内。同等性、リーク不在、実機性能の保証ではなく、#35 の合成 Runtime/idle の予算とは別。試行条件と iOS 結果は [#47](https://github.com/hiroakissh/StateObservationKit/issues/47#issuecomment-7858404817) を参照。描画だけは [#46](https://github.com/hiroakissh/StateObservationKit/issues/46) で Beta 前まで追跡。iPhone 実機は任意。製品版 ÉCHO は独立。
+事前に記録し独立レビューした CPU +10%、ライブ malloc 増分 +512 KiB の暫定警戒線を、同環境内の比較で追加調査を始める目安として用いる。今回の中央値は両環境とも警戒線内。同等性、リーク不在、実機性能の保証ではなく、#35 の合成 Runtime/idle の予算とは別。0.4.0 との比較は共通の合成 Runtime 試験に限る。旧版の UI と今回の Sessions UI を同等として扱わない。試行条件と iOS 結果は [#47](https://github.com/hiroakissh/StateObservationKit/issues/47#issuecomment-7858404817) を参照。描画だけは [#46](https://github.com/hiroakissh/StateObservationKit/issues/46) で Beta 前まで追跡。iPhone 実機は任意。製品版 ÉCHO は独立。
 
 ## Alpha 公開条件の範囲変更（2026-12-18）
 
@@ -21,7 +21,7 @@
 
 この範囲変更は描画の定量比較だけに適用する。公開候補 SHA の iOS Simulator Release 標準テストと同梱画面操作、macOS 検証、必須 CI、独立レビュー、重大な未解決なしを確認してから既存の VERSION・タグ・GitHub Release の手順へ進む。製品版 ÉCHO は独立。
 
-## 現在の候補で確認したこと
+## 過去の候補 `4a25e49` で確認したこと
 
 - GitHub の候補 SHA への push で CI 5件と書式1件が成功。 [CI](https://github.com/hiroakissh/StateObservationKit/actions/runs/50190925644) · [Format](https://github.com/hiroakissh/StateObservationKit/actions/runs/50190925570)
 - iPhone 18 Pro Simulator（iOS 27.2、arm64、Xcode 27.2）の Release 標準スイートは25件成功、任意計測4件省略、失敗0件。同梱 TimerApp の Sessions 画面テスト1件が成功し、A の共有、B の分離、画面離脱後の A の再編集、Close A 後の閉鎖表示と B の編集を確認した。 [操作手順](alpha-baseline.ja.md#同梱シナリオの再現)
