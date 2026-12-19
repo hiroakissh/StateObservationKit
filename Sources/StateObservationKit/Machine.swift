@@ -55,6 +55,7 @@ public final class Machine<Definition: MachineDefinition> {
     private let output: (@MainActor (Definition.Output) -> Void)?
     #if canImport(Observation)
     @ObservationIgnored private var isProcessing = false
+    private var effectCapacityRevision: UInt64 = 0
     #else
     private var isProcessing = false
     #endif
@@ -71,6 +72,9 @@ public final class Machine<Definition: MachineDefinition> {
         self.trace = trace.map(MachineTraceState.init)
         self.effects = effects.map(MachineEffectQueue.init(configuration:))
         self.output = output
+        #if canImport(Observation)
+        self.effects?.capacityChanged = { [weak self] in self?.publishEffectCapacityChange() }
+        #endif
     }
 
     /// Number of enabled trace sink calls that threw. This count does not
@@ -83,7 +87,8 @@ public final class Machine<Definition: MachineDefinition> {
     }
 
     /// A snapshot of admission. It evaluates the pure definition without
-    /// publishing state or reserving work.
+    /// publishing state or reserving work. With Observation, effectful
+    /// admission also tracks changes to the machine’s effect capacity.
     public func canSend(_ intent: Definition.Intent) -> Bool {
         guard !isClosed, !isProcessing else { return false }
         isProcessing = true
@@ -91,7 +96,7 @@ public final class Machine<Definition: MachineDefinition> {
 
         switch definition.transition(from: state, on: .intent(intent)) {
         case .commit(_, let effect, let output), .stay(let effect, let output):
-            return preflight(effect: effect, output: output).rejection == nil
+            return preflight(effect: effect, output: output, observeCapacity: true).rejection == nil
         case .reject:
             return false
         }
@@ -163,11 +168,15 @@ public final class Machine<Definition: MachineDefinition> {
 
     private func preflight(
         effect: Definition.Effect?,
-        output: Definition.Output?
+        output: Definition.Output?,
+        observeCapacity: Bool = false
     ) -> (policy: MachineEffectPolicy<Definition.EffectKey>?, rejection: MachineReceipt<Definition.Rejection>?) {
         if output != nil && self.output == nil { return (nil, .outputUnavailable) }
         guard let effect else { return (nil, nil) }
         guard let effects else { return (nil, .effectUnavailable) }
+        #if canImport(Observation)
+        if observeCapacity { _ = effectCapacityRevision }
+        #endif
         let policy = effects.policy(for: effect)
         guard effects.canAccept(policy) else { return (nil, .effectCapacityExceeded) }
         return (policy, nil)
@@ -182,6 +191,17 @@ public final class Machine<Definition: MachineDefinition> {
         effects?.enqueue(effect, policy: policy) { [weak self] event in
             _ = self?.admit(.event(event), cause: cause)
         }
+    }
+
+    private func publishEffectCapacityChange() {
+        #if canImport(Observation)
+        // Observation callbacks run synchronously. Keep admission and close
+        // guarded just as they are during state and lifecycle publication.
+        let wasProcessing = isProcessing
+        isProcessing = true
+        defer { isProcessing = wasProcessing }
+        effectCapacityRevision &+= 1
+        #endif
     }
 
 }
