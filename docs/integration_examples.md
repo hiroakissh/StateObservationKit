@@ -1,5 +1,7 @@
 # 連携・統合サンプル
 
+> This document describes 0.x integrations. See the [runnable Alpha examples](../Examples/TimerApp/README.md) for current APIs.
+
 StateObservationKit を既存のアプリ基盤に組み合わせる際のヒントと、代表的な統合パターンを紹介します。各サンプルでは状態遷移と副作用の境界を明確にし、テスタブルな構造を維持することが重要です。
 
 ## FormSubmissionExample の依存注入

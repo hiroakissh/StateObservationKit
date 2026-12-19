@@ -10,7 +10,7 @@
 新しい作業では、既存実装よりも次の文書を優先して判断すること。
 
 1. 1.0 の作業は [統合契約](docs/v1/contract.ja.md) と [親Issue #35](https://github.com/hiroakissh/StateObservationKit/issues/35) を優先する。
-2. 現行公開 API は `docs/architecture.ja.md`、`README.ja.md` と実装を照合する。`Action` / `ActionType` は現行公開 API の用語。
+2. 現行公開 API は `docs/architecture.ja.md`、`README.ja.md` と実装を照合する。`Intent` を公開入力、`Event` を Effect からの内部入力として扱う。
 3. 日英 ROADMAP の Q1〜Q4 は 0.x の履歴・背景として参照する。
 
 ## プロジェクト専用 Skills
@@ -32,7 +32,7 @@
 
 - 静的依存は View → Application、Application → Domain / Service Protocol、Infrastructure → Service Protocol とする。Service の具象実装を組み立てるのは composition root。
 - StateMachine から具体的な Infrastructure 実装を直接参照しないこと。依存は Protocol または Environment 経由で注入すること。
-- 状態変更は Machine の公開 API (`dispatch(_:)` や将来の送信 API) を通してのみ行い、外部から直接 `state` を書き換えないこと。
+- 状態変更は Machine の公開 API (`send(_:)`) を通してのみ行い、外部から直接 `state` を書き換えないこと。
 - 遷移・状態・入力は明示的に列挙し、`default` ケースで網羅性を逃がさないこと。
 - サンプルコードは「動く例」よりも「推奨アーキテクチャの例」を優先すること。
 - Observation 対応は `canImport(Observation)`、SwiftUI サンプルは `canImport(SwiftUI) && canImport(Observation)` を守ること。
@@ -47,7 +47,7 @@
 ## テストルール
 
 - 遷移の正常系だけでなく、無効遷移、effect failure、順序保証、follow-up action、mock 差し替えも検証すること。
-- 1.0 は本番 Runtime の TestMachine と注入 Service を優先する。0.4.x のサンプルでは `ObservationDrivenStateMachineMock` を使い、副作用を隔離できる。
+- 1.0 は本番 Runtime の TestMachine と注入 Service を優先する。
 - `sleep` に依存するテストは暫定措置として扱い、より決定的な完了通知や await 可能 API に置き換えられないか検討すること。
 - 標準 validation は `./scripts/validate.sh` とし、その中で `swift test` と `swift build -Xswiftc -strict-concurrency=complete` を実行すること。
 - docs-only change でコンパイルを省略した場合でも、skip は例外扱いとして明示すること。

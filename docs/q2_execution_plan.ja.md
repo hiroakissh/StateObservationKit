@@ -1,5 +1,7 @@
 # Q2 実行計画
 
+> この文書は 0.x の設計・実装記録です。Alpha の公開 API と利用方法は [現行ガイド](usage.md) を参照してください。
+
 この文書は `ROADMAP.ja.md` の `2026 Q2: Clean Architecture Integration` を、実装・ドキュメント・サンプル・テストを一体で進めるための実行計画に落とし込んだものです。
 
 Q1 で定義した API 契約（`Action` / `ActionType` を含む current public contract）を維持しつつ、Q2 では「依存の境界」と「UseCase 統合の型」を強化します。

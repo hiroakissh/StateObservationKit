@@ -1,5 +1,7 @@
 # StateObservationKit Roadmap 2026
 
+> 2026年の四半期別計画には 0.x の API 名が含まれます。Alpha の現行 API は [1.0 統合契約](docs/v1/contract.ja.md) を参照してください。
+
 [English](ROADMAP.md) | [README](README.ja.md) | [アーキテクチャ](docs/architecture.ja.md)
 
 このロードマップは、2026年を通じた StateObservationKit の目指す方向を示すものです。厳密なリリース契約ではなく、プロジェクトの進行方向と設計思想を共有するための文書として位置付けます。

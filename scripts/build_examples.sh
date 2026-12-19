@@ -19,6 +19,18 @@ export HOME="$home_root"
 export XDG_CACHE_HOME="$xdg_cache_root"
 export CLANG_MODULE_CACHE_PATH="$clang_module_cache_root"
 
+built_root_example=false
+if [[ "$(uname -s)" == Darwin && -f "$repo_root/Examples/TimerApp/TimerExampleApp.swift" ]]; then
+    echo "[build-examples] swift build --product StateObservationKitTimerExample"
+    swift build \
+        --disable-sandbox \
+        --cache-path "$cache_root" \
+        --scratch-path "$build_root/examples/timer" \
+        --package-path "$repo_root" \
+        --product StateObservationKitTimerExample
+    built_root_example=true
+fi
+
 example_package_manifests=()
 while IFS= read -r manifest_path; do
     example_package_manifests+=("$manifest_path")
@@ -41,16 +53,18 @@ done < <(
         | sort
 )
 
-if ((${#example_package_manifests[@]} == 0 && ${#example_xcode_containers[@]} == 0)); then
-    echo "[build-examples] no example app, package, workspace, or project detected; skipping"
-    exit 0
-fi
-
 if ((${#example_xcode_containers[@]} > 0)); then
     echo "[build-examples] found Xcode example containers that need explicit build configuration:"
     printf '  %s\n' "${example_xcode_containers[@]}"
     echo "[build-examples] configure their scheme/build entry before enabling them in Phase 2"
     exit 1
+fi
+
+if ((${#example_package_manifests[@]} == 0)); then
+    if [[ "$built_root_example" == false ]]; then
+        echo "[build-examples] no example app, package, workspace, or project detected; skipping"
+    fi
+    exit 0
 fi
 
 for manifest_path in "${example_package_manifests[@]}"; do

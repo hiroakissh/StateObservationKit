@@ -1,5 +1,7 @@
 # Clean Architecture Integration Guide
 
+> This document describes the 0.x design and API. For the Alpha API, see the [current architecture](architecture.md).
+
 StateObservationKit belongs in the Application layer. The consuming application owns its UseCase, Domain, and Infrastructure layers.
 
 ```text

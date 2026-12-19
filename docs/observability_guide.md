@@ -1,5 +1,7 @@
 # Observation Observability and Debugging Guide
 
+> This document describes the 0.x design and API. For the Alpha API, see the [current architecture](architecture.md).
+
 `ObservationDrivenStateMachine` can expose not only UI state but also the ordered lifecycle of each Action during development. Observation is kept outside the state mutation path, so reducer queue ordering remains deterministic.
 
 ## Event lifecycle

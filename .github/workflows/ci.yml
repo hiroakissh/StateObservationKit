@@ -10,6 +10,7 @@ on:
       - develop
       - main
       - feature/release-*
+      - 'codex/alpha-*'
   workflow_dispatch:
 
 permissions:
@@ -22,7 +23,7 @@ concurrency:
 jobs:
   release-governance:
     name: Release Governance
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     env:
       HEAD_REF: ${{ github.head_ref }}
       BASE_REF: ${{ github.base_ref }}
@@ -86,8 +87,15 @@ jobs:
 
   swiftpm:
     name: SwiftPM Build and Test
+    needs: swift-minimum
+    if: always()
     runs-on: macos-latest
     steps:
+      - name: Require the minimum-toolchain gate
+        env:
+          MINIMUM_RESULT: ${{ needs.swift-minimum.result }}
+        run: test "$MINIMUM_RESULT" = success
+
       - name: Checkout
         uses: actions/checkout@v4
 
@@ -98,9 +106,6 @@ jobs:
 
       - name: Run SwiftPM validation
         run: ./scripts/validate.sh
-
-      - name: Test Swift 6 language mode
-        run: ./scripts/test_swift6.sh
 
   xcode:
     name: Xcode Build and Test
@@ -126,3 +131,19 @@ jobs:
 
       - name: Build example targets when present
         run: make build-examples
+
+  swift-minimum:
+    name: Swift 6.2 (Linux)
+    runs-on: ubuntu-latest
+    container: swift:6.2.3-noble
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Python for package boundary checks
+        run: apt-get update && apt-get install -y --no-install-recommends python3
+
+      - name: Validate on the minimum toolchain series
+        run: |
+          swift --version
+          ./scripts/validate.sh

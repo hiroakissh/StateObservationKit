@@ -7,6 +7,9 @@ mode="${1:-full}"
 case "$mode" in
   full)
     "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/test_spm.sh"
+    "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/test_compile_contract.sh"
+    python3 "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/check_alpha_boundaries.py" --self-test
+    python3 "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/check_alpha_boundaries.py"
     ;;
   docs-only)
     echo "[validate] docs-only mode: skipping swift validation commands"

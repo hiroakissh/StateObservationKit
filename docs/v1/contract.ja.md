@@ -1,6 +1,6 @@
 # StateObservationKit 1.0 統合契約
 
-[追跡計画 #35](https://github.com/hiroakissh/StateObservationKit/issues/35) · [Foundation #36](https://github.com/hiroakissh/StateObservationKit/issues/36) · [現行 0.4.x のアーキテクチャ](../architecture.ja.md)
+[追跡計画 #35](https://github.com/hiroakissh/StateObservationKit/issues/35) · [Foundation #36](https://github.com/hiroakissh/StateObservationKit/issues/36) · [公開済み 0.4.1 のアーキテクチャ](https://github.com/hiroakissh/StateObservationKit/blob/0.4.1/docs/architecture.ja.md)
 
 この文書は 1.0 の設計基準です。以下の型名と挙動は目標です。0.4.x の `Action`、`dispatch`、二つの Machine、および Observation Machine の非同期 `send` は現行の別契約として扱います。1.0 の公開面は実装・検証・レビューが完了するまで確定しません。
 
@@ -16,7 +16,7 @@
 
 ## 03 Runtime
 
-MainActor 上の Machine が状態を単独所有し、遷移は同期的で純粋とする。同期 `send` は受付と状態確定までを返す。Effect 完了は後続の内部 Event で扱う。閉鎖済み、同期再入中、必須リソースの容量不足は受付拒否とし、定義側の reject と区別する。状態の変更、Effect の予約、Output の受付を同じ同期区間で確定する。どれかが引き受け不能なら状態を変更しない。`canSend` は現在の受付可否の予告で、容量を予約しない。
+MainActor 上の Machine が状態を単独所有し、遷移は同期的で純粋とする。同期 `send` は受付と状態確定までを返す。Effect 完了は後続の内部 Event で扱う。閉鎖済み、同期再入中、必須リソースの容量不足は受付拒否とし、定義側の reject と区別する。状態の変更、Effect の予約、Output の受付を同じ同期区間で確定する。どれかが引き受け不能なら状態を変更しない。`canSend` は現在の受付可否の予告で、容量を予約しない。Observation 対応環境では、Effect の受付可否を評価した場合、状態変更を伴わない容量の変化も観測対象になる。
 
 Output・Trace の通知は状態確定後に行う。同期通知中に同じ Machine への入力が再入した場合は拒否し、同じ callback を同期的に再発火しない。閉鎖に伴う拒否も callback 中は同様に扱う。拒否を記録する場合は容量を制限した別経路を使う（#40、#45）。通知先は遅い処理を同期実行しない。複数 Machine を結ぶ場合は所有者が配送を調整する。
 
@@ -48,7 +48,7 @@ Swift 6 の厳格コンパイル、最低と現行のツールチェーン、com
 
 ## 10 Stable と判定記録
 
-[親Issueの品質ゲート](https://github.com/hiroakissh/StateObservationKit/issues/35) に従い、型と権限、競合・取消・容量・終了、複数 Machine、失敗、SwiftUI、Trace、静的検査、AI Skill、実機、リリース運用を個別に確認する。負荷計測は #35 の規模を使い、Swift 標準実装・0.4.0・新 Runtime の同等機能で比較する。Apple 実機とシミュレータを区別し、ÉCHO では preview、保存と undo/redo、export、AI 候補、画面横断を確認する。性能値は Alpha で測定手順と基準を固定するまで目標値として扱う。
+[親Issueの品質ゲート](https://github.com/hiroakissh/StateObservationKit/issues/35) に従い、型と権限、競合・取消・容量・終了、複数 Machine、失敗、SwiftUI、Trace、静的検査、AI Skill、macOS と iOS Simulator、リリース運用を個別に確認する。負荷計測は #35 の規模を使い、Swift 標準実装・0.4.0・新 Runtime の同等機能で比較する。iOS の必須証拠は公開候補 SHA の Simulator Release 標準テストと同梱サンプルの画面操作。既存の macOS 検証も続ける。iPhone 実機は任意とし、取得状況を別に記録する。Simulator の性能値は固定条件での比較・回帰判定に使い、iPhone 実機の性能や消費電力は保証しない。同梱サンプルと統合テストでプレビュー相当の連続入力、保存と undo/redo、非同期書き出し、候補結果、画面横断を再現する。製品版 ÉCHO は独立した採用先として扱う。性能値は Alpha で測定手順と基準を固定するまで目標値として扱う。
 
 各段階で事前レビュー、自己レビュー、独立レビュー、検証、Go/No-Go、公開後の振り返りを記録する。重大な所見や未達の必須ゲートが一件でもあれば公開は保留する。証拠には対象コミット、ツールチェーン、OS、実機またはシミュレータ、測定条件と結果、関連 PR・Actions・Release を残す。
 
