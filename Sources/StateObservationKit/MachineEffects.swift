@@ -56,6 +56,10 @@ final class MachineEffectQueue<Definition: MachineDefinition> {
     private var waiting = 0
     private var nextID: UInt64 = 0
     private var closed = false
+    #if canImport(Observation)
+    var capacityChanged: (() -> Void)?
+    private var isDelivering = false
+    #endif
     private var idleWaiters: [UInt64: CheckedContinuation<Bool, Never>] = [:]
     private var nextWaiterID: UInt64 = 0
 
@@ -82,21 +86,28 @@ final class MachineEffectQueue<Definition: MachineDefinition> {
         deliver: @escaping @MainActor @Sendable (Definition.Event) -> Void
     ) {
         let request = Request(effect: effect, deliver: deliver)
+        let changed: Bool
         switch policy {
         case .run:
             nextID &+= 1
             start(request, slot: .independent(nextID))
+            changed = true
         case .latest(let key):
             let slot = Slot.latest(key)
             if var active = running[slot] {
-                if active.replacement == nil { waiting += 1 }
+                changed = active.replacement == nil
+                if changed { waiting += 1 }
                 active.replacement = request
                 running[slot] = active
                 active.job.cancel()
             } else {
                 start(request, slot: slot)
+                changed = true
             }
         }
+        #if canImport(Observation)
+        if changed && !isDelivering { capacityChanged?() }
+        #endif
     }
 
     func close() {
@@ -147,7 +158,7 @@ final class MachineEffectQueue<Definition: MachineDefinition> {
     private func finished(
         slot: Slot,
         result: Definition.Event?,
-        deliver: @escaping @MainActor @Sendable (Definition.Event) -> Void
+        deliver: @MainActor @Sendable (Definition.Event) -> Void
     ) {
         guard let active = running.removeValue(forKey: slot) else { return }
         defer { notifyIdleWaiters() }
@@ -156,8 +167,17 @@ final class MachineEffectQueue<Definition: MachineDefinition> {
             waiting -= 1
             start(replacement, slot: slot)
         } else if let result {
+            // Delivery can enqueue another effect. Publish only once, after
+            // the completion event and any new reservation are both handled.
+            #if canImport(Observation)
+            isDelivering = true
+            defer { isDelivering = false }
+            #endif
             deliver(result)
         }
+        #if canImport(Observation)
+        capacityChanged?()
+        #endif
     }
 
     private func notifyIdleWaiters() {

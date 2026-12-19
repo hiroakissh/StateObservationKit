@@ -169,6 +169,106 @@ final class MachineEffectsTests: XCTestCase {
 
     #if canImport(Observation)
     @MainActor
+    func testCanSendObservesCapacityReleasedWithoutAStateCommit() async {
+        let started = expectation(description: "effect starts")
+        let service = ControlledService(starts: [1: started])
+        let owner = makeMachine(service)
+        let session = owner.session()
+        let siblingOwner = makeMachine(service)
+        let sibling = siblingOwner.session()
+        let capacityChanges = ChangeFlag()
+        let stateChanges = ChangeFlag()
+        let siblingChanges = ChangeFlag()
+        let reentryRejected = ChangeFlag()
+        XCTAssertEqual(session.send(.request(1, key: 1)), .committed)
+        guard await XCTWaiter.fulfillment(of: [started], timeout: 5) == .completed else {
+            owner.close()
+            await service.finishAll()
+            return XCTFail("Effect did not start")
+        }
+
+        let next = EffectSpec.Intent.request(2, key: 2)
+        XCTAssertFalse(
+            withObservationTracking {
+                session.canSend(next)
+            } onChange: {
+                capacityChanges.set()
+                MainActor.assumeIsolated {
+                    if session.send(next) == .reentrant { reentryRejected.set() }
+                }
+            })
+        withObservationTracking {
+            _ = session.state
+        } onChange: {
+            stateChanges.set()
+        }
+        XCTAssertTrue(
+            withObservationTracking {
+                sibling.canSend(next)
+            } onChange: {
+                siblingChanges.set()
+            })
+
+        await service.finishAll()
+        await TestMachine(machine: owner).waitForEffects()
+        XCTAssertTrue(session.canSend(next))
+        XCTAssertTrue(capacityChanges.isSet)
+        XCTAssertTrue(reentryRejected.isSet)
+        XCTAssertFalse(stateChanges.isSet)
+        XCTAssertFalse(siblingChanges.isSet)
+        XCTAssertEqual(owner.state, .requested(1))
+    }
+
+    @MainActor
+    func testCanSendObservesLatestPromotionButNotReplacementOverwrite() async {
+        let first = expectation(description: "first effect starts")
+        let second = expectation(description: "second effect starts")
+        let promoted = expectation(description: "replacement starts")
+        let service = ControlledService(starts: [1: first, 2: second, 4: promoted])
+        let owner = Machine(
+            definition: EffectSpec(),
+            initial: .idle,
+            effects: MachineEffectConfiguration(
+                limits: .init(running: 2, waiting: 1),
+                policy: { .latest($0.key) },
+                run: { await service.run($0.id) }
+            )
+        )
+        let session = owner.session()
+        XCTAssertEqual(session.send(.stayRequest(1, key: 1)), .stayed)
+        XCTAssertEqual(session.send(.stayRequest(2, key: 2)), .stayed)
+        guard await XCTWaiter.fulfillment(of: [first, second], timeout: 5) == .completed else {
+            owner.close()
+            await service.finishAll()
+            return XCTFail("Initial effects did not start")
+        }
+        XCTAssertEqual(session.send(.stayRequest(3, key: 1)), .stayed)
+        let changes = ChangeFlag()
+        let next = EffectSpec.Intent.stayRequest(5, key: 2)
+        XCTAssertFalse(
+            withObservationTracking {
+                session.canSend(next)
+            } onChange: {
+                changes.set()
+            })
+        XCTAssertEqual(session.send(.stayRequest(4, key: 1)), .stayed)
+        XCTAssertFalse(changes.isSet, "Overwriting the same waiting slot does not change admission")
+
+        await service.finish(1, with: .finished(1))
+        guard await XCTWaiter.fulfillment(of: [promoted], timeout: 5) == .completed else {
+            owner.close()
+            await service.finishAll()
+            return XCTFail("Replacement did not start")
+        }
+        XCTAssertTrue(changes.isSet)
+        XCTAssertTrue(session.canSend(next))
+        XCTAssertFalse(session.canSend(.stayRequest(6, key: 3)), "Both running slots remain occupied")
+        XCTAssertEqual(session.state, .idle)
+        await service.finishAll()
+        await TestMachine(machine: owner).waitForEffects()
+    }
+
+    @MainActor
     func testDetachedEffectStartsAfterStateChangeNotification() async {
         let notification = ChangeFlag()
         let reads = ChangeFlag()
@@ -211,7 +311,7 @@ final class MachineEffectsTests: XCTestCase {
 
 private struct EffectSpec: MachineDefinition {
     enum State: Equatable, Sendable { case idle, requested(Int), finished(Int), failed(Int) }
-    enum Intent: Sendable { case request(Int, key: Int) }
+    enum Intent: Sendable { case request(Int, key: Int), stayRequest(Int, key: Int) }
     enum Event: Sendable { case finished(Int), failed(Int) }
     struct Effect: Sendable {
         let id: Int
@@ -226,6 +326,8 @@ private struct EffectSpec: MachineDefinition {
         switch input {
         case .intent(.request(let id, let key)):
             .commit(.requested(id), effect: .init(id: id, key: key))
+        case .intent(.stayRequest(let id, let key)):
+            .stay(effect: .init(id: id, key: key))
         case .event(.finished(let id)):
             .commit(.finished(id))
         case .event(.failed(let id)):
