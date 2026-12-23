@@ -41,6 +41,8 @@ Existing tags use the `0.3.1` style without a `v` prefix, so this workflow keeps
 
 ## Beta / Pre-release Outlook
 
+**2026-12-22 09:56 JST** — The [release criteria in §10](v1/contract.ja.md#10-stable-と判定記録) move only the quantitative frame-time and hitch comparison on macOS and iOS Simulator (Release) from [#66](https://github.com/hiroakissh/StateObservationKit/issues/66) to [#67](https://github.com/hiroakissh/StateObservationKit/issues/67). Record both as unmeasured in the bilingual `0.6.0-beta.1` notes. Hitch counts are unknown. Make no physical iPhone performance or power claims. All other Beta requirements remain in force. Verify the results for both environments in [#46](https://github.com/hiroakissh/StateObservationKit/issues/46) before publishing `1.0.0-rc.1`.
+
 - A prerelease `VERSION` works with the same automation path.
 - For example, pull-request merging `VERSION=1.4.0-beta.1` into `main` creates the `1.4.0-beta.1` tag.
 - To move from beta to stable, bump `VERSION` to `1.4.0` and repeat the `develop -> main` release step.

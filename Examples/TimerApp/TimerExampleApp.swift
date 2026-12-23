@@ -14,6 +14,8 @@ struct TimerExampleApp: App {
                     .tabItem { Label("Form", systemImage: "square.and.pencil") }
                 SessionWorkspace(owners: sessionOwners)
                     .tabItem { Label("Sessions", systemImage: "square.stack") }
+                DocumentDemoView()
+                    .tabItem { Label("Document", systemImage: "doc.text") }
             }
         }
     }

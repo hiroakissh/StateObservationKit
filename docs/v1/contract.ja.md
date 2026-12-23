@@ -52,6 +52,13 @@ Swift 6 の厳格コンパイル、最低と現行のツールチェーン、com
 
 各段階で事前レビュー、自己レビュー、独立レビュー、検証、Go/No-Go、公開後の振り返りを記録する。重大な所見や未達の必須ゲートが一件でもあれば公開は保留する。証拠には対象コミット、ツールチェーン、OS、実機またはシミュレータ、測定条件と結果、関連 PR・Actions・Release を残す。
 
+### 2026-12-22 09:56 JST 追記（Beta と RC の判定）
+
+メンテナー決定により、[Alpha 判定記録](alpha-release-review.ja.md)と[公開時のノート](../releases/0.5.0-alpha.1.md)にある Beta 前の期限を更新する。[#46](https://github.com/hiroakissh/StateObservationKit/issues/46) の **macOS と iOS Simulator（Release）のフレーム時間・ヒッチの定量比較だけ**を、`1.0.0-rc.1` 公開前の必須条件に移す。`0.6.0-beta.1` では両環境とも未測定と明記する。ヒッチ件数も描画予算の合否も不明であり、iPhone 実機の性能・消費電力は推定しない。
+
+- **Beta [#66](https://github.com/hiroakissh/StateObservationKit/issues/66)** では、候補 SHA の macOS と iOS Simulator（Release）で代表操作を実際に行い、上記シナリオ、複数画面、非同期結果の逆順到着、30分間の代表操作（既存条件どおり）を確認する。CPU・保持量と導入体験（DX）の比較、必須 CI、独立レビューを含む他の条件は維持する。合成試験だけでは実画面の証拠を満たさない。
+- **RC [#67](https://github.com/hiroakissh/StateObservationKit/issues/67)** では、手法と予算を事前にレビューし、候補 SHA と純 SwiftUI 対照で[同じ代表操作](alpha-baseline.ja.md)を比較する。環境ごとにフレーム時間とヒッチの結果・予算判定を #46 に記録し、#67 から参照する。必要な数値が欠ける場合や予算未達の場合は RC 公開を保留する。
+
 ## 統合時の判断
 
 | 論点 | 統合判断とトレードオフ | 検証 |
