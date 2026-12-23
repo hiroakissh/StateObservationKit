@@ -17,7 +17,7 @@ StateObservationKit の release governance は、`develop` を統合ブランチ
 | Branch | Role | Rules |
 | --- | --- | --- |
 | `develop` | default branch / integration branch | 日常開発の基準線。`ci.yml` と `format.yml` はこのブランチへの push / PR を基準に実行し、最終確認の場所として扱います。 |
-| `feature/release-x.y.z` / `feature/release-x.y.z-beta.n` | release train branch | `develop` から作成し、branch suffix と `VERSION` を一致させます。通常作業ブランチから戻す PR と merge 後の push に対して `ci.yml` / `format.yml` が動き、release branch との version 整合も確認します。 |
+| `feature/release-x.y.z` / `feature/release-x.y.z-beta.n` | release train branch | `develop` から作成し、branch suffix と `VERSION` を一致させます。通常作業ブランチから戻す PR と `develop` へ統合する PR で `ci.yml` / `format.yml` が動きます。release train への push では `release-train-push.yml` による軽量な version 整合チェックと `format.yml` を実行し、全 CI は統合 PR と `develop` への push で行います。 |
 | `main` | release branch | `develop` からの PR merge のみ受け付け、merge 後に `release-tag.yml` が merged PR 由来の commit だけを release tag 化します。 |
 
 既存の tag が `0.3.1` のように `v` なしなので、今後も同じ形式を維持します。

@@ -17,7 +17,7 @@ StateObservationKit separates `develop` as the integration branch and `main` as 
 | Branch | Role | Rules |
 | --- | --- | --- |
 | `develop` | default branch / integration branch | The day-to-day baseline. `ci.yml` and `format.yml` run for pushes and pull requests targeting this branch, and this is the final validation stage. |
-| `feature/release-x.y.z` / `feature/release-x.y.z-beta.n` | release train branch | Create it from `develop` and keep the branch suffix aligned with `VERSION`. `ci.yml` and `format.yml` also run for pull requests into these branches and for pushes after merges, including version-alignment checks. |
+| `feature/release-x.y.z` / `feature/release-x.y.z-beta.n` | release train branch | Create it from `develop` and keep the branch suffix aligned with `VERSION`. `ci.yml` and `format.yml` run for pull requests into these branches and from them into `develop`. Pushes to release trains run `release-train-push.yml` for lightweight version governance and `format.yml`; full CI runs on the integration PR and `develop` push. |
 | `main` | release branch | Accept only pull request merges from `develop`; after merge, `release-tag.yml` creates tags only for commits tied to a merged pull request. |
 
 Existing tags use the `0.3.1` style without a `v` prefix, so this workflow keeps that format.

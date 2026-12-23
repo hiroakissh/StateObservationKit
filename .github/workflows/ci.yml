@@ -4,7 +4,6 @@ on:
   push:
     branches:
       - develop
-      - feature/release-*
   pull_request:
     branches:
       - develop
@@ -27,7 +26,6 @@ jobs:
     env:
       HEAD_REF: ${{ github.head_ref }}
       BASE_REF: ${{ github.base_ref }}
-      REF_NAME: ${{ github.ref_name }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -48,12 +46,6 @@ jobs:
             echo "base_release=true" >> "$GITHUB_OUTPUT"
           else
             echo "base_release=false" >> "$GITHUB_OUTPUT"
-          fi
-
-          if [[ -n "$REF_NAME" ]] && ./scripts/release_version.sh is-release-branch "$REF_NAME" >/dev/null 2>&1; then
-            echo "push_release=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "push_release=false" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Validate VERSION metadata
@@ -77,10 +69,6 @@ jobs:
       - name: Validate target release branch version alignment before merge
         if: github.event_name == 'pull_request' && steps.release-context.outputs.base_release == 'true'
         run: ./scripts/release_version.sh match-branch "$BASE_REF"
-
-      - name: Validate release branch version alignment on push
-        if: github.event_name == 'push' && steps.release-context.outputs.push_release == 'true'
-        run: ./scripts/release_version.sh match-branch "$REF_NAME"
 
       - name: Run release governance script tests
         run: make test-release-governance SHELL=/bin/bash .SHELLFLAGS=-c
