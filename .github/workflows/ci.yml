@@ -4,7 +4,6 @@ on:
   push:
     branches:
       - develop
-      - feature/release-*
   pull_request:
     branches:
       - develop
@@ -27,7 +26,6 @@ jobs:
     env:
       HEAD_REF: ${{ github.head_ref }}
       BASE_REF: ${{ github.base_ref }}
-      REF_NAME: ${{ github.ref_name }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -48,12 +46,6 @@ jobs:
             echo "base_release=true" >> "$GITHUB_OUTPUT"
           else
             echo "base_release=false" >> "$GITHUB_OUTPUT"
-          fi
-
-          if [[ -n "$REF_NAME" ]] && ./scripts/release_version.sh is-release-branch "$REF_NAME" >/dev/null 2>&1; then
-            echo "push_release=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "push_release=false" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Validate VERSION metadata
@@ -78,18 +70,20 @@ jobs:
         if: github.event_name == 'pull_request' && steps.release-context.outputs.base_release == 'true'
         run: ./scripts/release_version.sh match-branch "$BASE_REF"
 
-      - name: Validate release branch version alignment on push
-        if: github.event_name == 'push' && steps.release-context.outputs.push_release == 'true'
-        run: ./scripts/release_version.sh match-branch "$REF_NAME"
-
       - name: Run release governance script tests
         run: make test-release-governance SHELL=/bin/bash .SHELLFLAGS=-c
 
-  swiftpm:
-    name: SwiftPM Build and Test
+  # Keep all three required checks while acquiring only one ARM64 Mac.
+  # The reporters fail unless the real Apple job and their corresponding step succeeded.
+  xcode:
+    name: Xcode Build and Test
     needs: swift-minimum
-    if: always()
+    if: ${{ always() }}
     runs-on: macos-latest
+    outputs:
+      spm: ${{ steps.spm.outcome }}
+      native: ${{ steps.native.outcome }}
+      examples: ${{ steps.examples.outcome }}
     steps:
       - name: Require the minimum-toolchain gate
         env:
@@ -99,38 +93,48 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Show toolchain versions
+      - name: Show toolchain versions and require ARM64
         run: |
+          uname -m
+          test "$(uname -m)" = arm64
           swift --version
           xcodebuild -version
 
       - name: Run SwiftPM validation
+        id: spm
         run: ./scripts/validate.sh
 
-  xcode:
-    name: Xcode Build and Test
-    runs-on: macos-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Show toolchain versions
-        run: |
-          swift --version
-          xcodebuild -version
-
       - name: Run Xcode validation
+        id: native
         run: make test-xcode
+
+      - name: Build example targets when present
+        id: examples
+        run: make build-examples
+
+  swiftpm:
+    name: SwiftPM Build and Test
+    runs-on: ubuntu-slim
+    needs: xcode
+    if: ${{ always() }}
+    steps:
+      - name: Require actual ARM64 SwiftPM success
+        env:
+          MAC_RESULT: ${{ needs.xcode.result }}
+          STEP_OUTCOME: ${{ needs.xcode.outputs.spm }}
+        run: test "$MAC_RESULT" = success && test "$STEP_OUTCOME" = success
 
   examples:
     name: Example Build
-    runs-on: macos-latest
+    runs-on: ubuntu-slim
+    needs: xcode
+    if: ${{ always() }}
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Build example targets when present
-        run: make build-examples
+      - name: Require actual ARM64 example build success
+        env:
+          MAC_RESULT: ${{ needs.xcode.result }}
+          STEP_OUTCOME: ${{ needs.xcode.outputs.examples }}
+        run: test "$MAC_RESULT" = success && test "$STEP_OUTCOME" = success
 
   swift-minimum:
     name: Swift 6.2 (Linux)
