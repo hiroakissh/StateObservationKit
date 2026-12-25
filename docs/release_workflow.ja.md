@@ -17,7 +17,7 @@ StateObservationKit の release governance は、`develop` を統合ブランチ
 | Branch | Role | Rules |
 | --- | --- | --- |
 | `develop` | default branch / integration branch | 日常開発の基準線。`ci.yml` と `format.yml` はこのブランチへの push / PR を基準に実行し、最終確認の場所として扱います。 |
-| `feature/release-x.y.z` / `feature/release-x.y.z-beta.n` | release train branch | `develop` から作成し、branch suffix と `VERSION` を一致させます。通常作業ブランチから戻す PR と merge 後の push に対して `ci.yml` / `format.yml` が動き、release branch との version 整合も確認します。 |
+| `feature/release-x.y.z` / `feature/release-x.y.z-beta.n` | release train branch | `develop` から作成し、branch suffix と `VERSION` を一致させます。通常作業ブランチから戻す PR と `develop` へ統合する PR で `ci.yml` / `format.yml` が動きます。release train への push では `release-train-push.yml` による軽量な version 整合チェックと `format.yml` を実行し、全 CI は統合 PR と `develop` への push で行います。 |
 | `main` | release branch | `develop` からの PR merge のみ受け付け、merge 後に `release-tag.yml` が merged PR 由来の commit だけを release tag 化します。 |
 
 既存の tag が `0.3.1` のように `v` なしなので、今後も同じ形式を維持します。
@@ -40,6 +40,8 @@ StateObservationKit の release governance は、`develop` を統合ブランチ
 6. `main` へのマージ後、`release-tag.yml` が注釈付きタグを作成し、自動生成したリリースノートとともに GitHub Release を公開します。プレリリースには GitHub のプレリリース設定を適用します。
 
 ## Beta / Pre-release Outlook
+
+**2026-12-22 09:56 JST** — [統合契約 §10](v1/contract.ja.md#10-stable-と判定記録) に従い、macOS と iOS Simulator（Release）のフレーム時間・ヒッチの定量比較だけを [#66](https://github.com/hiroakissh/StateObservationKit/issues/66) から [#67](https://github.com/hiroakissh/StateObservationKit/issues/67) へ移す。`0.6.0-beta.1` の日英ノートには両環境とも未測定、ヒッチ件数は不明と記し、iPhone 実機の性能・消費電力は推定しない。その他の Beta 条件は維持する。`1.0.0-rc.1` の公開前に [#46](https://github.com/hiroakissh/StateObservationKit/issues/46) で両環境の比較結果を確認する。
 
 - prerelease suffix を持つ `VERSION` でも、同じ自動 tag 作成ルールで扱えます。
 - たとえば `VERSION=1.4.0-beta.1` を `main` へ PR merge すれば、tag `1.4.0-beta.1` が作成されます。

@@ -17,7 +17,7 @@ StateObservationKit separates `develop` as the integration branch and `main` as 
 | Branch | Role | Rules |
 | --- | --- | --- |
 | `develop` | default branch / integration branch | The day-to-day baseline. `ci.yml` and `format.yml` run for pushes and pull requests targeting this branch, and this is the final validation stage. |
-| `feature/release-x.y.z` / `feature/release-x.y.z-beta.n` | release train branch | Create it from `develop` and keep the branch suffix aligned with `VERSION`. `ci.yml` and `format.yml` also run for pull requests into these branches and for pushes after merges, including version-alignment checks. |
+| `feature/release-x.y.z` / `feature/release-x.y.z-beta.n` | release train branch | Create it from `develop` and keep the branch suffix aligned with `VERSION`. `ci.yml` and `format.yml` run for pull requests into these branches and from them into `develop`. Pushes to release trains run `release-train-push.yml` for lightweight version governance and `format.yml`; full CI runs on the integration PR and `develop` push. |
 | `main` | release branch | Accept only pull request merges from `develop`; after merge, `release-tag.yml` creates tags only for commits tied to a merged pull request. |
 
 Existing tags use the `0.3.1` style without a `v` prefix, so this workflow keeps that format.
@@ -40,6 +40,8 @@ Existing tags use the `0.3.1` style without a `v` prefix, so this workflow keeps
 6. After the merge into `main`, `release-tag.yml` creates the annotated tag and publishes a GitHub Release with generated notes. Prereleases use GitHub's pre-release status.
 
 ## Beta / Pre-release Outlook
+
+**2026-12-22 09:56 JST** — The [release criteria in §10](v1/contract.ja.md#10-stable-と判定記録) move only the quantitative frame-time and hitch comparison on macOS and iOS Simulator (Release) from [#66](https://github.com/hiroakissh/StateObservationKit/issues/66) to [#67](https://github.com/hiroakissh/StateObservationKit/issues/67). Record both as unmeasured in the bilingual `0.6.0-beta.1` notes. Hitch counts are unknown. Make no physical iPhone performance or power claims. All other Beta requirements remain in force. Verify the results for both environments in [#46](https://github.com/hiroakissh/StateObservationKit/issues/46) before publishing `1.0.0-rc.1`.
 
 - A prerelease `VERSION` works with the same automation path.
 - For example, pull-request merging `VERSION=1.4.0-beta.1` into `main` creates the `1.4.0-beta.1` tag.
