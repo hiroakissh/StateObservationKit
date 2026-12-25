@@ -16,7 +16,7 @@
 
 ## 03 Runtime
 
-MainActor 上の Machine が状態を単独所有し、遷移は同期的で純粋とする。同期 `send` は受付と状態確定までを返す。Effect 完了は後続の内部 Event で扱う。閉鎖済み、同期再入中、必須リソースの容量不足は受付拒否とし、定義側の reject と区別する。状態の変更、Effect の予約、Output の受付を同じ同期区間で確定する。どれかが引き受け不能なら状態を変更しない。`canSend` は現在の受付可否の予告で、容量を予約しない。Observation 対応環境では、Effect の受付可否を評価した場合、状態変更を伴わない容量の変化も観測対象になる。
+MainActor 上の Machine が状態を単独所有し、遷移は同期的で純粋とする。同期 `send` は受付と状態確定までを返す。Effect 完了は後続の内部 Event で扱う。閉鎖済み、同期再入中、必須リソースの容量不足は受付拒否とし、定義側の reject と区別する。同じ同期区間で Effect の受付可否と、Output がある場合は同期 callback の登録有無を確認し、受付可能なら状態を確定する。どれかが引き受け不能なら状態を変更しない。`canSend` は現在の受付可否の予告で、容量を予約しない。Observation 対応環境では、Effect の受付可否を評価した場合、状態変更を伴わない容量の変化も観測対象になる。
 
 Output・Trace の通知は状態確定後に行う。同期通知中に同じ Machine への入力が再入した場合は拒否し、同じ callback を同期的に再発火しない。閉鎖に伴う拒否も callback 中は同様に扱う。拒否を記録する場合は容量を制限した別経路を使う（#40、#45）。通知先は遅い処理を同期実行しない。複数 Machine を結ぶ場合は所有者が配送を調整する。
 
@@ -28,11 +28,11 @@ Effect 本体は注入された Service が実行する。通常実行と bounde
 
 ## 05 SwiftUI
 
-Machine は画面ではなく機能単位で所有する。画面と Machine は多対多で、複数 Window と画面横断の所有を扱う。View は state を観測し、短い `send`、`canSend`、Binding で Intent を送る。Binding が直接 state を変更する設計は採らない。単一 state プロパティで細粒度の更新を保証せず、測定で必要と分かった投影から追加する。
+Machine は画面ではなく機能単位で所有する。画面と Machine は多対多で、複数 Window と画面横断の所有を扱う。View は state を観測し、短い `send`、`canSend`、Binding で Intent を送る。Binding が直接 state を変更する設計は採らない。`close()` が成功した後も所有者が生存している間は、セッションから最後の確定状態を読み取れる。所有者が解放されると `session.state` は `nil`、`isClosed` は `true` になる。生存中の明示的な終了は Observation で監視できる。所有者の解放による弱参照の消失自体は Observation 通知を発生させない。単一 state プロパティで細粒度の更新を保証せず、測定で必要と分かった投影から追加する。
 
 ## 06 Composition
 
-機能間の連携には型付き Output を使う。利用者は読取りと Intent 送信、所有者は構成と終了を担う。相互参照の代わりに、所有者が Output を別機能の Intent に変換する。Domain は本パッケージに依存せず、Application Machine は抽象化した Service に依存する。Output をバッファするなら上限を宣言し、満杯の場合は受付で拒否する。
+機能間の連携には型付き Output を使う。利用者は読取りと Intent 送信、所有者は構成と終了を担う。相互参照の代わりに、所有者が Output を別機能の Intent に変換する。Domain は本パッケージに依存せず、Application Machine は抽象化した Service に依存する。Runtime は Output を同期 callback で渡す。Output の宛先が未設定なら `.outputUnavailable` で受付を拒否する。宛先が設定されている場合、送信元の receipt は送信先の受付や配送の成功を表さない。Runtime に Output バッファやその満杯を検出する経路はない。アプリがバッファを持つ場合は、上限を宣言し、満杯時はアプリの入口で受付を拒否する。Effect 完了から遅れて生成される Output を失えない場合は、Effect を生む Intent を Machine に渡す前にアプリが必要枠を予約する。Intent の拒否、Effect の完了、または配送しないことが確定した場合は、アプリが予約の解放を管理する。
 
 ## 07 Testing と Trace
 
@@ -45,6 +45,8 @@ Swift 6 の厳格コンパイル、最低と現行のツールチェーン、com
 ## 09 Compatibility
 
 0.x の API・挙動を維持する互換層、旧 Runtime の併存、移行ガイドを 1.0 の要件にしない。1.0 以降は文書化された Source と Behavior の互換性を維持する。ABI は保証に含めない。意図的な破壊的変更は Major の計画と移行設計を伴う。
+
+RC で凍結レビューする公開ライブラリは `StateObservationKit`（Runtime）と `StateObservationKitTesting`（Testing）。最低条件は Swift tools 6.2、macOS 14、iOS 17。ソース互換性の検査には、型・関連型・制約・既定引数・隔離と Sendable・OS 可用性・列挙ケース・準拠を含める。公開挙動は受付と状態確定、Effect と取消、Output と終了、Session と Binding、Trace、テストドライバの待機を対象とする。例えば `TestMachine.waitForEffects(until:)` の期限切れはテストドライバの待機を終え、Machine の Effect や Service は動作を続ける。公開面と文書化した挙動は最終候補 SHA と照合して確定する。手順と公開前の判定は [RC 検証記録](rc-release-review.ja.md) を参照。
 
 ## 10 Stable と判定記録
 
