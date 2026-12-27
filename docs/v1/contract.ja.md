@@ -59,7 +59,18 @@ RC で凍結レビューする公開ライブラリは `StateObservationKit`（R
 メンテナー決定により、[Alpha 判定記録](alpha-release-review.ja.md)と[公開時のノート](../releases/0.5.0-alpha.1.md)にある Beta 前の期限を更新する。[#46](https://github.com/hiroakissh/StateObservationKit/issues/46) の **macOS と iOS Simulator（Release）のフレーム時間・ヒッチの定量比較だけ**を、`1.0.0-rc.1` 公開前の必須条件に移す。`0.6.0-beta.1` では両環境とも未測定と明記する。ヒッチ件数も描画予算の合否も不明であり、iPhone 実機の性能・消費電力は推定しない。
 
 - **Beta [#66](https://github.com/hiroakissh/StateObservationKit/issues/66)** では、候補 SHA の macOS と iOS Simulator（Release）で代表操作を実際に行い、上記シナリオ、複数画面、非同期結果の逆順到着、30分間の代表操作（既存条件どおり）を確認する。CPU・保持量と導入体験（DX）の比較、必須 CI、独立レビューを含む他の条件は維持する。合成試験だけでは実画面の証拠を満たさない。
-- **RC [#67](https://github.com/hiroakissh/StateObservationKit/issues/67)** では、手法と予算を事前にレビューし、候補 SHA と純 SwiftUI 対照で[同じ代表操作](alpha-baseline.ja.md)を比較する。環境ごとにフレーム時間とヒッチの結果・予算判定を #46 に記録し、#67 から参照する。必要な数値が欠ける場合や予算未達の場合は RC 公開を保留する。
+
+### 2026-12-25 21:51 JST 決定（RC と Stable の環境別描画条件）
+
+- **macOS** は候補 SHA の Release で、同じ Sessions の実操作を純 SwiftUI 対照と比較し、実表示に一意に帰属するフレーム時間の p95／p99、ヒッチ件数と時間を定量評価する。正の対照で計測法を検証し、代表操作と予算を事前レビューする。対象 PID・画面サーフェス・実表示 swap の照合と固定リフレッシュ周期の実測を伴う結果を [#46](https://github.com/hiroakissh/StateObservationKit/issues/46) に記録し、[#67](https://github.com/hiroakissh/StateObservationKit/issues/67) と [#68](https://github.com/hiroakissh/StateObservationKit/issues/68) から参照する。macOS の代表画面確認と CPU・保持量比較も必須。必須測定の欠測や予算未達があれば公開を保留する。
+- **iOS Simulator** は候補 SHA の Release 標準テスト、同梱サンプルの実画面操作、同条件の CPU・ライブ保持量比較を公開判定に使う。ネイティブ描画の定量測定は公開の必須条件から外す。macOS の描画結果を iOS Simulator の描画測定に代用しない。フレーム時間・ヒッチは未計測と明記し、ヒッチ0件・描画予算合格・iPhone 実機の性能や消費電力を主張しない。
+- RC・Stable の他の条件は維持する。最終候補 SHA の必須 CI、独立レビュー、公開契約、製品非依存の代表シナリオ、Go/No-Go、正式タグと公開済み Release の確認を既存手順で行う。
+
+### 2026-12-27 20:02 JST 決定（RC の描画定量比較の期限変更）
+
+メンテナーは、macOS のネイティブ描画定量比較だけを RC 公開前から Stable `1.0.0` 公開前へ移すことを承認した。上記 12/25 の macOS 描画手法、正の対照、実表示への帰属、固定周期、p95／p99・ヒッチ件数と時間、予算及び同条件比較の必須条件は変更しない。[#46](https://github.com/hiroakissh/StateObservationKit/issues/46) を未完了のまま保持し、最終 Stable 候補 SHA と純 SwiftUI 対照の結果・判定を [#68](https://github.com/hiroakissh/StateObservationKit/issues/68) から確認できるようにする。欠測・予算未達のまま Stable を公開しない。
+
+RC はプレリリースであり、macOS と iOS Simulator のフレーム時間・ヒッチは両方とも **未計測（UNMEASURED）** と日英ノートへ明記する。描画予算合格・ヒッチ0件・実機性能や消費電力の保証を主張しない。macOS の結果を iOS Simulator の描画結果に代用しない。iOS Simulator の描画定量測定は従来の 12/25 決定どおり必須ではない。両環境の標準 Release テスト、実画面操作、CPU・保持量、他の性能予算、公開契約、導入体験、最終候補の必須 CI と独立レビュー、Go/No-Go と公開後利用確認を維持する。[#67](https://github.com/hiroakissh/StateObservationKit/issues/67) はこの期限変更を除く全条件の成立を確認する。
 
 ## 統合時の判断
 

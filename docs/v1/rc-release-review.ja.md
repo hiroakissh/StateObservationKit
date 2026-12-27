@@ -20,7 +20,7 @@
 2. それぞれのモジュールに同一の `swift-symbolgraph-extract` を使い、`-minimum-access-level public -skip-synthesized-members -omit-extension-block-symbols` を固定する。同じ OS・SDK・コンパイラ・抽出条件で Beta と候補を比較する。両製品のグラフが空でないこと、対象と SDK が一致することを確認する。シンボルの所属、宣言と制約、可用性、準拠および関係を比較し、追加もソースへの影響をレビューする。OS をまたぐ比較では OS 固有の可用性と抽出方式による差を切り分ける。
 3. 合成メンバーを含む抽出は、両側とも除外オプションを外して別基準で確認する。利用者が呼び出せる合成メンバーや準拠に影響する変更はレビューする。最低 Swift 6.2（CI の Linux ジョブを含む）と現行 Apple で外部利用側・公開 compile contract を検証する。Apple 専用 API は Apple 側で確認し、別のツールチェーンで採取した一覧を現行 Apple の一覧と直接同一視しない。Apple の Swift 6.2 で取得したスナップショットを比較に使う場合も、同じ Swift 6.2 と同じ SDK で両側を採取する。
 
-先行調査は #80 の `30008c100db968576bc1ffb0231fbab3c27f5fad`。Xcode 27.2／Swift 6.4.2 で、合成メンバー除外の同じ直接抽出により macOS と iOS Simulator の Runtime 75件、Testing 15件が一致した。iOS は公開 API のビルドと抽出まで。合成メンバー込みの基準、最終 RC SHA の基準、最低 Swift 6.2 の候補側検証は未確定。
+先行調査は #80 の `30008c100db968576bc1ffb0231fbab3c27f5fad`。Xcode 27.2／Swift 6.4.2 で、合成メンバー除外の同じ直接抽出により macOS と iOS Simulator の Runtime 75件、Testing 15件が一致した。iOS は公開 API のビルドと抽出まで。この先行調査では合成メンバー込みの一覧を取得しなかった。公開候補で追加取得した証拠は下記に記録する。
 
 ## Beta のタグ利用結果
 
@@ -30,8 +30,23 @@
 .package(url: "https://github.com/hiroakissh/StateObservationKit.git", exact: "0.6.0-beta.1")
 ```
 
-## 公開前に残る判定
+## 候補の証拠と公開前に残る判定
 
-- [#46](https://github.com/hiroakissh/StateObservationKit/issues/46) の macOS と iOS Simulator Release における、候補と純 SwiftUI 対照の同一操作のフレーム時間・ヒッチ比較。macOS は計測法の較正まで。iOS Simulator では試した Instruments の Hitches が非対応。両環境とも候補の数値は未取得。代表操作、収録方法、性能予算を事前にレビューし、測定結果を記録する。
-- 最終候補 SHA の公開面・文書・README の導入手順、外部利用側、最低／現行ツールチェーン、macOS と iOS Simulator Release（標準テストと同梱画面）、製品非依存の代表シナリオ、必須 CI と独立レビューを照合し、Go/No-Go を記録する。
-- Go の後に `feature/release-1.0.0-rc.1` → `develop` → `main` の既存フローで進め、注釈付きタグ、公開済みプレリリース、公開タグの外部利用を確認する。手順は [リリース運用](../release_workflow.ja.md) を参照。
+実測の対象は公開候補 `bbcf34bb6e9b5ff791f092aa722bff2300c5cfe7`（tree `ca264c843967413b07a0a18dda37ed1404770432`）。今回の方針反映先の最終 SHA とは区別する。
+
+| 項目 | 確認済みの範囲と残件 |
+| --- | --- |
+| 公開 API と外部利用側 | 同一ツリーのローカル候補を Xcode 27.2／Swift 6.4.2 で公開 Beta と比較し、macOS と iOS Simulator で公開面に差分なし。合成メンバー除外は Runtime 75／Testing 15 件、込みは 83／16 件。公開 SHA を取得した外部利用側の macOS 契約テスト2件と、同一ツリーの iOS Simulator 契約テスト2件が成功。Swift 6.2.3／Linux x86_64 も公開 RC と Beta の同一条件で比較し、合成メンバー除外 Runtime 74／Testing 15、込み 80／16 件で差分なし。各 revision の外部実行3グループ、正例2件、負例6ファイル／期待診断8項目も成功。Apple と Linux のシンボル数を同一視しない。公開面・最低 Swift 6.2／現行 Apple の証拠を最終 SHA に結び直す。 |
+| 標準 Release と同梱シナリオ | macOS と iOS Simulator で各30件成功、任意計測4件スキップ。逆順結果は両環境の合成統合テスト。検証対象候補から新規ビルドした iOS Document の画面で編集・保存・Undo／Redo・書き出し・再読込と保存バイトを確認した。同一候補の macOS Document パリティは XCTest 1件成功。候補35.48秒、純 SwiftUI 対照35.37秒で、保存 A1-B・書き出し A1-BC を両側で確認。同じ機能ソースの macOS Sessions パリティも XCTest 1件成功（43.96秒）。候補・対照の表示領域は同じ 520×262／リスト 520×230 で、各7回の同じスクロール、共有 A の最終タイトル A-check-01-02、明示終了後の入力非表示、独立 B の最終タイトル B-check-01-02 を確認した。これらのパリティは描画定量測定ではない。 |
+| CPU とライブ保持量 | iOS Simulator の同一 Document 操作で CPU・live malloc 各3交互ペア、5秒待機／75秒操作／10秒静置、計12新規 PID を実測し、XCTest パリティ1件と計測2件成功。物理 Mac の画面はロックしたまま、仮想画面の操作と保存 A1-B・書き出し A1-BC を照合した。候補／対照の CPU 中央値は 15.131334／15.291023 秒（−1.04433%）、live malloc 増分中央値は 10,408,080／10,372,560 B（＋35,520 B）。同一候補の macOS arm64 Release（macOS 27.2.1、Xcode 27.2）で監視付きの Document 比較を実施。各3交互ペア、5秒待機／75秒操作／10秒静置、計12新規 PID、XCTest 2件成功。純 SwiftUI 対照に対する中央値差はアプリプロセス CPU +0.91859%（予算 +10%）、live malloc 増分 +47,824 B（予算 +512 KiB）。macOS CPU 中央値は候補／対照 10.433295／10.338328 秒、live malloc 増分中央値は 2,398,480／2,350,656 B。両環境の中央値差は事前の Document 予算内であると独立レビューで確認した。Document の計測窓に限ったプロセス単位の結果であり、リークや Machine 単体のサイズを保証しない。 |
+| 同期遷移・アイドル | 同期遷移は両環境で1／10／100／1,000 Machine、各5万サンプルを取得。最大 p95／p99 は Mac 4.334／4.542 µs、iOS Simulator 4.083／4.250 µs で暫定上限 250／1,000 µs 以内。Mac の無入力・Trace OFF では1,000 Machine の live malloc 増分472,192 B（5試行、解放後差分0、4 MiB予算内）と、陽性対照4状態行／無入力0状態行を確認した。Trace 計測は短時間のプローブであり、常時のリーク不在を保証しない。最低 Swift 6.2.3/Linux の Release では opt-in ライフサイクル試験100×10,000入力（合計100万入力、終了と弱参照解放の確認）が成功。過去の Alpha/Beta 測定値は別の候補の証拠。 |
+| macOS 描画 | 低容量のネイティブ計測で、正の対照の遅延を対象 PID・サーフェス・表示 swap に結び付けられた。Sessions の候補と純 SwiftUI 対照のフレーム時間・ヒッチは **未計測（UNMEASURED）**。採点前の接続診断は `com.apple.dt.AutomationModeUI`（layer 1000、alpha 1）のウィンドウ領域が対象と重なるメタデータを検出したため、保守的な可視性ガードが停止した。この情報自体は不透明な画素による実遮蔽を証明しない。収録・実表示への帰属と予算判定は未成立。2026-12-27 20:02 JST のメンテナー承認により、同じ代表操作・手法・固定実測周期・事前レビュー済み予算で行う macOS の定量比較だけを Stable 公開前に移す。 |
+| iOS Simulator 描画 | **フレーム時間・ヒッチは未計測（UNMEASURED）**。Hitches が非対応。Hitches を外した収録も、対象アプリの停止を signpost で確認できた一方、実表示に帰属できる表に行がなかった。描画の数値・予算判定は行わない。 |
+
+環境別条件は [統合契約 §10](contract.ja.md#10-stable-と判定記録) の 2026-12-27 20:02 JST の決定に従う。RC では両環境の描画を未計測と開示し、macOS の描画定量評価だけを Stable の公開前に移す。[#46](https://github.com/hiroakissh/StateObservationKit/issues/46) は未完了のままとし、macOS の必須定量結果・予算判定を [#68](https://github.com/hiroakissh/StateObservationKit/issues/68) から参照できるようにする。iOS の描画未計測を Mac の値で代替しない。ヒッチ0件、描画予算合格、実機性能・電力の保証は主張しない。
+
+### 残る RC 判定
+
+- 上記は独立レビュー済みの非描画証拠。最終候補 SHA と実測候補の機能ソース・ビルド入力を照合し、変更のない範囲の証拠を引き継ぐ。異なる SHA で再試験したとは扱わない。公開 API・契約・導入手順・最低／現行ツールチェーンも最終候補へ結び直し、公開 Git の外部導入を確認する。
+- [#67](https://github.com/hiroakissh/StateObservationKit/issues/67) の必須 CI（実際の ARM64 SwiftPM／Xcode／Example と結果検証、最低 Swift、Release Governance、Format）、独立レビュー、Go/No-Go は最終候補で保留。Issue と文書の期限変更も整合させる。必須条件が欠ける、または重大所見が残る場合は RC も公開しない。
+- Go の後に既存のリリース手順で注釈付きタグ、公開済みプレリリース（Latest ではない）、対象タグの外部利用を確認する。公開後の利用結果・重大所見の処置も #67 に記録する。Stable は #68 と #35 の全必須条件を満たすまで保留する。
