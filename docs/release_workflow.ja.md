@@ -47,6 +47,8 @@ StateObservationKit の release governance は、`develop` を統合ブランチ
 
 **2026-12-27 20:02 JST 更新** — macOS の描画定量比較のみを RC から Stable `1.0.0` 公開前へ移す。RC の日英ノートには macOS と iOS Simulator のフレーム時間・ヒッチを未計測（UNMEASURED）と記し、描画予算の合格や実機性能を主張しない。その他の必須条件と macOS の描画予算は維持する。[統合契約 §10](v1/contract.ja.md#10-stable-と判定記録) · [#46](https://github.com/hiroakissh/StateObservationKit/issues/46) · [#67](https://github.com/hiroakissh/StateObservationKit/issues/67) · [#68](https://github.com/hiroakissh/StateObservationKit/issues/68)
 
+**2026-12-28 08:52 JST 更新** — メンテナー承認により、macOS の必須描画定量比較のみを Stable `1.0.0` から `1.0.1` 公開前へ移す。[#46](https://github.com/hiroakissh/StateObservationKit/issues/46) は未完了のまま追跡する。1.0.0 の macOS と iOS Simulator の実画面提示に帰属するフレーム時間（p95/p99）・ヒッチ件数/時間は未計測（UNMEASURED）と明記し、ゼロ件、描画予算合格、他環境での代替、実機性能を主張しない。従来の iOS Simulator の計測上の制約、その他の必須条件、Mac の手法・予算は維持する。[統合契約 §10](v1/contract.ja.md#10-stable-と判定記録) · [#68](https://github.com/hiroakissh/StateObservationKit/issues/68)
+
 - prerelease suffix を持つ `VERSION` でも、同じ自動 tag 作成ルールで扱えます。
 - たとえば `VERSION=1.4.0-beta.1` を `main` へ PR merge すれば、tag `1.4.0-beta.1` が作成されます。
 - stable 版へ進めるときは `VERSION` を `1.4.0` に更新し、再度 `develop -> main` を通します。

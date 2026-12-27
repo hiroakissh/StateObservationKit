@@ -1,14 +1,12 @@
 # StateObservationKit
 
-> **公開前準備稿 / HOLD。** 1.0.0 は未公開です。現在の安定版は 0.4.1。macOS 描画定量ゲートは未完了です。
-
 [English](README.md) | [Roadmap](ROADMAP.md) | [ロードマップ](ROADMAP.ja.md) | [Architecture](docs/architecture.md) | [アーキテクチャ](docs/architecture.ja.md) | [Release Workflow](docs/release_workflow.md) | [リリース運用](docs/release_workflow.ja.md)
 
 StateObservationKit は、SwiftUI 向けに型付きの状態遷移と副作用の受付を提供する Swift パッケージです。1.0.0 の正式公開時から Runtime と Testing ライブラリのソースおよび文書化した挙動の互換性契約を開始します。対象範囲と計測上の制約は [1.0.0 リリースノート](docs/releases/1.0.0.md) と [互換性契約](docs/v1/contract.ja.md) を参照してください。
 
 ## SwiftPM で導入する
 
-現在公開中の安定版 0.4.1 の API は [0.4.1 の README](https://github.com/hiroakissh/StateObservationKit/blob/0.4.1/README.ja.md) を参照してください。[1.0.0-rc.1 リリース](https://github.com/hiroakissh/StateObservationKit/releases/tag/1.0.0-rc.1) は一つ前のプレリリースです。
+0.4.1 の API は [0.4.1 の README](https://github.com/hiroakissh/StateObservationKit/blob/0.4.1/README.ja.md) を参照してください。[1.0.0-rc.1 リリース](https://github.com/hiroakissh/StateObservationKit/releases/tag/1.0.0-rc.1) は一つ前のプレリリースです。
 
 以下のマニフェストの exact バージョンは、`1.0.0` のタグと GitHub Release の公開後にのみ使用してください。公開前は依存指定の `exact:` を `revision:` に替えて、レビュー済みの公開候補コミット SHA を指定します。未公開のバージョンは解決できません。
 

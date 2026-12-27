@@ -1,14 +1,12 @@
 # StateObservationKit
 
-> **PREPUBLICATION DRAFT / HOLD.** 1.0.0 is not published. Current stable: 0.4.1. The macOS quantitative drawing gate remains unresolved.
-
 [日本語](README.ja.md) | [Roadmap](ROADMAP.md) | [ロードマップ](ROADMAP.ja.md) | [Architecture](docs/architecture.md) | [アーキテクチャ](docs/architecture.ja.md) | [Release Workflow](docs/release_workflow.md) | [リリース運用](docs/release_workflow.ja.md)
 
 StateObservationKit is a Swift package for typed state transitions and effect admission in SwiftUI apps. On publication, version 1.0.0 will establish the source and documented behavior compatibility contract for the Runtime and Testing libraries. See the [1.0.0 release notes](docs/releases/1.0.0.md) and [compatibility contract](docs/v1/contract.ja.md) for supported scope and measurement limitations.
 
 ## Install with SwiftPM
 
-For the currently published stable 0.4.1 API, see the [0.4.1 README](https://github.com/hiroakissh/StateObservationKit/blob/0.4.1/README.md). The [1.0.0-rc.1 release](https://github.com/hiroakissh/StateObservationKit/releases/tag/1.0.0-rc.1) is the preceding prerelease.
+For the 0.4.1 API, see the [0.4.1 README](https://github.com/hiroakissh/StateObservationKit/blob/0.4.1/README.md). The [1.0.0-rc.1 release](https://github.com/hiroakissh/StateObservationKit/releases/tag/1.0.0-rc.1) is the preceding prerelease.
 
 Use the exact version in the manifest below **only after** the `1.0.0` tag and GitHub Release have been published. Before publication, replace the dependency's `exact:` requirement with `revision:` and the reviewed public candidate commit SHA; an unpublished version cannot resolve.
 
