@@ -41,7 +41,11 @@ StateObservationKit の release governance は、`develop` を統合ブランチ
 
 ## Beta / Pre-release Outlook
 
-**2026-12-22 09:56 JST** — [統合契約 §10](v1/contract.ja.md#10-stable-と判定記録) に従い、macOS と iOS Simulator（Release）のフレーム時間・ヒッチの定量比較だけを [#66](https://github.com/hiroakissh/StateObservationKit/issues/66) から [#67](https://github.com/hiroakissh/StateObservationKit/issues/67) へ移す。`0.6.0-beta.1` の日英ノートには両環境とも未測定、ヒッチ件数は不明と記し、iPhone 実機の性能・消費電力は推定しない。その他の Beta 条件は維持する。`1.0.0-rc.1` の公開前に [#46](https://github.com/hiroakissh/StateObservationKit/issues/46) で両環境の比較結果を確認する。
+**2026-12-22 09:56 JST** — [統合契約 §10](v1/contract.ja.md#10-stable-と判定記録) に従い、macOS と iOS Simulator（Release）のフレーム時間・ヒッチの定量比較だけを [#66](https://github.com/hiroakissh/StateObservationKit/issues/66) から [#67](https://github.com/hiroakissh/StateObservationKit/issues/67) へ移す。`0.6.0-beta.1` の日英ノートには両環境とも未測定、ヒッチ件数は不明と記し、iPhone 実機の性能・消費電力は推定しない。その他の Beta 条件は維持する。`1.0.0-rc.1` の公開前に [#46](https://github.com/hiroakissh/StateObservationKit/issues/46) で両環境の比較結果を確認する方針だった。
+
+**2026-12-25 21:51 JST 更新** — RC と Stable の描画定量比較は macOS の必須条件とする。iOS Simulator Release は候補 SHA の標準テスト、同梱画面、CPU・ライブ保持量比較で確認し、フレーム時間・ヒッチは未計測と記載する。詳細と他の必須条件は [統合契約 §10](v1/contract.ja.md#10-stable-と判定記録) を参照。
+
+**2026-12-27 20:02 JST 更新** — macOS の描画定量比較のみを RC から Stable `1.0.0` 公開前へ移す。RC の日英ノートには macOS と iOS Simulator のフレーム時間・ヒッチを未計測（UNMEASURED）と記し、描画予算の合格や実機性能を主張しない。その他の必須条件と macOS の描画予算は維持する。[統合契約 §10](v1/contract.ja.md#10-stable-と判定記録) · [#46](https://github.com/hiroakissh/StateObservationKit/issues/46) · [#67](https://github.com/hiroakissh/StateObservationKit/issues/67) · [#68](https://github.com/hiroakissh/StateObservationKit/issues/68)
 
 - prerelease suffix を持つ `VERSION` でも、同じ自動 tag 作成ルールで扱えます。
 - たとえば `VERSION=1.4.0-beta.1` を `main` へ PR merge すれば、tag `1.4.0-beta.1` が作成されます。

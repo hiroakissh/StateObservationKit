@@ -16,7 +16,7 @@
 
 ## 03 Runtime
 
-MainActor 上の Machine が状態を単独所有し、遷移は同期的で純粋とする。同期 `send` は受付と状態確定までを返す。Effect 完了は後続の内部 Event で扱う。閉鎖済み、同期再入中、必須リソースの容量不足は受付拒否とし、定義側の reject と区別する。状態の変更、Effect の予約、Output の受付を同じ同期区間で確定する。どれかが引き受け不能なら状態を変更しない。`canSend` は現在の受付可否の予告で、容量を予約しない。Observation 対応環境では、Effect の受付可否を評価した場合、状態変更を伴わない容量の変化も観測対象になる。
+MainActor 上の Machine が状態を単独所有し、遷移は同期的で純粋とする。同期 `send` は受付と状態確定までを返す。Effect 完了は後続の内部 Event で扱う。閉鎖済み、同期再入中、必須リソースの容量不足は受付拒否とし、定義側の reject と区別する。同じ同期区間で Effect の受付可否と、Output がある場合は同期 callback の登録有無を確認し、受付可能なら状態を確定する。どれかが引き受け不能なら状態を変更しない。`canSend` は現在の受付可否の予告で、容量を予約しない。Observation 対応環境では、Effect の受付可否を評価した場合、状態変更を伴わない容量の変化も観測対象になる。
 
 Output・Trace の通知は状態確定後に行う。同期通知中に同じ Machine への入力が再入した場合は拒否し、同じ callback を同期的に再発火しない。閉鎖に伴う拒否も callback 中は同様に扱う。拒否を記録する場合は容量を制限した別経路を使う（#40、#45）。通知先は遅い処理を同期実行しない。複数 Machine を結ぶ場合は所有者が配送を調整する。
 
@@ -28,11 +28,11 @@ Effect 本体は注入された Service が実行する。通常実行と bounde
 
 ## 05 SwiftUI
 
-Machine は画面ではなく機能単位で所有する。画面と Machine は多対多で、複数 Window と画面横断の所有を扱う。View は state を観測し、短い `send`、`canSend`、Binding で Intent を送る。Binding が直接 state を変更する設計は採らない。単一 state プロパティで細粒度の更新を保証せず、測定で必要と分かった投影から追加する。
+Machine は画面ではなく機能単位で所有する。画面と Machine は多対多で、複数 Window と画面横断の所有を扱う。View は state を観測し、短い `send`、`canSend`、Binding で Intent を送る。Binding が直接 state を変更する設計は採らない。`close()` が成功した後も所有者が生存している間は、セッションから最後の確定状態を読み取れる。所有者が解放されると `session.state` は `nil`、`isClosed` は `true` になる。生存中の明示的な終了は Observation で監視できる。所有者の解放による弱参照の消失自体は Observation 通知を発生させない。単一 state プロパティで細粒度の更新を保証せず、測定で必要と分かった投影から追加する。
 
 ## 06 Composition
 
-機能間の連携には型付き Output を使う。利用者は読取りと Intent 送信、所有者は構成と終了を担う。相互参照の代わりに、所有者が Output を別機能の Intent に変換する。Domain は本パッケージに依存せず、Application Machine は抽象化した Service に依存する。Output をバッファするなら上限を宣言し、満杯の場合は受付で拒否する。
+機能間の連携には型付き Output を使う。利用者は読取りと Intent 送信、所有者は構成と終了を担う。相互参照の代わりに、所有者が Output を別機能の Intent に変換する。Domain は本パッケージに依存せず、Application Machine は抽象化した Service に依存する。Runtime は Output を同期 callback で渡す。Output の宛先が未設定なら `.outputUnavailable` で受付を拒否する。宛先が設定されている場合、送信元の receipt は送信先の受付や配送の成功を表さない。Runtime に Output バッファやその満杯を検出する経路はない。アプリがバッファを持つ場合は、上限を宣言し、満杯時はアプリの入口で受付を拒否する。Effect 完了から遅れて生成される Output を失えない場合は、Effect を生む Intent を Machine に渡す前にアプリが必要枠を予約する。Intent の拒否、Effect の完了、または配送しないことが確定した場合は、アプリが予約の解放を管理する。
 
 ## 07 Testing と Trace
 
@@ -46,6 +46,8 @@ Swift 6 の厳格コンパイル、最低と現行のツールチェーン、com
 
 0.x の API・挙動を維持する互換層、旧 Runtime の併存、移行ガイドを 1.0 の要件にしない。1.0 以降は文書化された Source と Behavior の互換性を維持する。ABI は保証に含めない。意図的な破壊的変更は Major の計画と移行設計を伴う。
 
+RC で凍結レビューする公開ライブラリは `StateObservationKit`（Runtime）と `StateObservationKitTesting`（Testing）。最低条件は Swift tools 6.2、macOS 14、iOS 17。ソース互換性の検査には、型・関連型・制約・既定引数・隔離と Sendable・OS 可用性・列挙ケース・準拠を含める。公開挙動は受付と状態確定、Effect と取消、Output と終了、Session と Binding、Trace、テストドライバの待機を対象とする。例えば `TestMachine.waitForEffects(until:)` の期限切れはテストドライバの待機を終え、Machine の Effect や Service は動作を続ける。公開面と文書化した挙動は最終候補 SHA と照合して確定する。手順と公開前の判定は [RC 検証記録](rc-release-review.ja.md) を参照。
+
 ## 10 Stable と判定記録
 
 [親Issueの品質ゲート](https://github.com/hiroakissh/StateObservationKit/issues/35) に従い、型と権限、競合・取消・容量・終了、複数 Machine、失敗、SwiftUI、Trace、静的検査、AI Skill、macOS と iOS Simulator、リリース運用を個別に確認する。負荷計測は #35 の規模を使い、Swift 標準実装・0.4.0・新 Runtime の同等機能で比較する。iOS の必須証拠は公開候補 SHA の Simulator Release 標準テストと同梱サンプルの画面操作。既存の macOS 検証も続ける。iPhone 実機は任意とし、取得状況を別に記録する。Simulator の性能値は固定条件での比較・回帰判定に使い、iPhone 実機の性能や消費電力は保証しない。同梱サンプルと統合テストでプレビュー相当の連続入力、保存と undo/redo、非同期書き出し、候補結果、画面横断を再現する。製品版 ÉCHO は独立した採用先として扱う。性能値は Alpha で測定手順と基準を固定するまで目標値として扱う。
@@ -57,7 +59,18 @@ Swift 6 の厳格コンパイル、最低と現行のツールチェーン、com
 メンテナー決定により、[Alpha 判定記録](alpha-release-review.ja.md)と[公開時のノート](../releases/0.5.0-alpha.1.md)にある Beta 前の期限を更新する。[#46](https://github.com/hiroakissh/StateObservationKit/issues/46) の **macOS と iOS Simulator（Release）のフレーム時間・ヒッチの定量比較だけ**を、`1.0.0-rc.1` 公開前の必須条件に移す。`0.6.0-beta.1` では両環境とも未測定と明記する。ヒッチ件数も描画予算の合否も不明であり、iPhone 実機の性能・消費電力は推定しない。
 
 - **Beta [#66](https://github.com/hiroakissh/StateObservationKit/issues/66)** では、候補 SHA の macOS と iOS Simulator（Release）で代表操作を実際に行い、上記シナリオ、複数画面、非同期結果の逆順到着、30分間の代表操作（既存条件どおり）を確認する。CPU・保持量と導入体験（DX）の比較、必須 CI、独立レビューを含む他の条件は維持する。合成試験だけでは実画面の証拠を満たさない。
-- **RC [#67](https://github.com/hiroakissh/StateObservationKit/issues/67)** では、手法と予算を事前にレビューし、候補 SHA と純 SwiftUI 対照で[同じ代表操作](alpha-baseline.ja.md)を比較する。環境ごとにフレーム時間とヒッチの結果・予算判定を #46 に記録し、#67 から参照する。必要な数値が欠ける場合や予算未達の場合は RC 公開を保留する。
+
+### 2026-12-25 21:51 JST 決定（RC と Stable の環境別描画条件）
+
+- **macOS** は候補 SHA の Release で、同じ Sessions の実操作を純 SwiftUI 対照と比較し、実表示に一意に帰属するフレーム時間の p95／p99、ヒッチ件数と時間を定量評価する。正の対照で計測法を検証し、代表操作と予算を事前レビューする。対象 PID・画面サーフェス・実表示 swap の照合と固定リフレッシュ周期の実測を伴う結果を [#46](https://github.com/hiroakissh/StateObservationKit/issues/46) に記録し、[#67](https://github.com/hiroakissh/StateObservationKit/issues/67) と [#68](https://github.com/hiroakissh/StateObservationKit/issues/68) から参照する。macOS の代表画面確認と CPU・保持量比較も必須。必須測定の欠測や予算未達があれば公開を保留する。
+- **iOS Simulator** は候補 SHA の Release 標準テスト、同梱サンプルの実画面操作、同条件の CPU・ライブ保持量比較を公開判定に使う。ネイティブ描画の定量測定は公開の必須条件から外す。macOS の描画結果を iOS Simulator の描画測定に代用しない。フレーム時間・ヒッチは未計測と明記し、ヒッチ0件・描画予算合格・iPhone 実機の性能や消費電力を主張しない。
+- RC・Stable の他の条件は維持する。最終候補 SHA の必須 CI、独立レビュー、公開契約、製品非依存の代表シナリオ、Go/No-Go、正式タグと公開済み Release の確認を既存手順で行う。
+
+### 2026-12-27 20:02 JST 決定（RC の描画定量比較の期限変更）
+
+メンテナーは、macOS のネイティブ描画定量比較だけを RC 公開前から Stable `1.0.0` 公開前へ移すことを承認した。上記 12/25 の macOS 描画手法、正の対照、実表示への帰属、固定周期、p95／p99・ヒッチ件数と時間、予算及び同条件比較の必須条件は変更しない。[#46](https://github.com/hiroakissh/StateObservationKit/issues/46) を未完了のまま保持し、最終 Stable 候補 SHA と純 SwiftUI 対照の結果・判定を [#68](https://github.com/hiroakissh/StateObservationKit/issues/68) から確認できるようにする。欠測・予算未達のまま Stable を公開しない。
+
+RC はプレリリースであり、macOS と iOS Simulator のフレーム時間・ヒッチは両方とも **未計測（UNMEASURED）** と日英ノートへ明記する。描画予算合格・ヒッチ0件・実機性能や消費電力の保証を主張しない。macOS の結果を iOS Simulator の描画結果に代用しない。iOS Simulator の描画定量測定は従来の 12/25 決定どおり必須ではない。両環境の標準 Release テスト、実画面操作、CPU・保持量、他の性能予算、公開契約、導入体験、最終候補の必須 CI と独立レビュー、Go/No-Go と公開後利用確認を維持する。[#67](https://github.com/hiroakissh/StateObservationKit/issues/67) はこの期限変更を除く全条件の成立を確認する。
 
 ## 統合時の判断
 
