@@ -2,39 +2,37 @@
 
 [日本語](README.ja.md) | [Roadmap](ROADMAP.md) | [ロードマップ](ROADMAP.ja.md) | [Architecture](docs/architecture.md) | [アーキテクチャ](docs/architecture.ja.md) | [Release Workflow](docs/release_workflow.md) | [リリース運用](docs/release_workflow.ja.md)
 
-StateObservationKit is a Swift package for typed state transitions and effect admission in SwiftUI apps. This branch contains the Alpha candidate for 1.0. See the [0.4.0 README](https://github.com/hiroakissh/StateObservationKit/blob/0.4.0/README.md) for the published 0.4 API.
+StateObservationKit is a Swift package for typed state transitions and effect admission in SwiftUI apps. This branch prepares the `1.0.0-rc.1` prerelease, not Stable 1.0.0. See the [RC release notes](docs/releases/1.0.0-rc.1.md) and [compatibility contract](docs/v1/contract.ja.md) for scope and measurement limitations.
 
-## Try the Alpha candidate with SwiftPM
+## Try the release candidate with SwiftPM
 
-These instructions use the Alpha API on develop. For the published 0.4.1 API, see the [0.4.1 README](https://github.com/hiroakissh/StateObservationKit/blob/0.4.1/README.md). To try a newer candidate, read the develop SHA with the command below and pin the reviewed SHA as the revision. The manifest uses the verified candidate.
+For the published stable 0.4.1 API, see the [0.4.1 README](https://github.com/hiroakissh/StateObservationKit/blob/0.4.1/README.md). The [0.6.0-beta.1 release](https://github.com/hiroakissh/StateObservationKit/releases/tag/0.6.0-beta.1) is the preceding prerelease.
 
-```bash
-git ls-remote https://github.com/hiroakissh/StateObservationKit.git refs/heads/develop
-```
+Use the exact RC version in the manifest below **only after** the `1.0.0-rc.1` tag and GitHub Release have been published. Before publication, replace the dependency's `exact:` requirement with `revision:` and the reviewed public candidate commit SHA; an unpublished version cannot resolve.
 
-In an empty directory, run `swift package init --type library --name AlphaConsumer` and replace the generated `Package.swift` with the following.
+In an empty directory, run `swift package init --type library --name RCConsumer` and replace the generated `Package.swift` with the following.
 
 ```swift
 // swift-tools-version: 6.2
 import PackageDescription
 
 let package = Package(
-    name: "AlphaConsumer",
+    name: "RCConsumer",
     platforms: [.macOS(.v14)],
-    products: [.library(name: "AlphaConsumer", targets: ["AlphaConsumer"])],
+    products: [.library(name: "RCConsumer", targets: ["RCConsumer"])],
     dependencies: [
-        .package(url: "https://github.com/hiroakissh/StateObservationKit.git", revision: "4a25e49fb6e71a88af35c1fb7da662b73a38a29a")
+        .package(url: "https://github.com/hiroakissh/StateObservationKit.git", exact: "1.0.0-rc.1")
     ],
     targets: [
-        .target(name: "AlphaConsumer", dependencies: [
+        .target(name: "RCConsumer", dependencies: [
             .product(name: "StateObservationKit", package: "StateObservationKit")
         ]),
-        .testTarget(name: "AlphaConsumerTests", dependencies: ["AlphaConsumer"])
+        .testTarget(name: "RCConsumerTests", dependencies: ["RCConsumer"])
     ]
 )
 ```
 
-Put the Counter example below in `Sources/AlphaConsumer/AlphaConsumer.swift`, then run `swift package resolve` and `swift build -c release`.
+Put the Counter example below in `Sources/RCConsumer/RCConsumer.swift`, then run `swift package resolve` and `swift build -c release`.
 
 ## Usage
 
