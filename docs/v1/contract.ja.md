@@ -2,7 +2,7 @@
 
 [追跡計画 #35](https://github.com/hiroakissh/StateObservationKit/issues/35) · [Foundation #36](https://github.com/hiroakissh/StateObservationKit/issues/36) · [公開済み 0.4.1 のアーキテクチャ](https://github.com/hiroakissh/StateObservationKit/blob/0.4.1/docs/architecture.ja.md)
 
-この文書は 1.0 の設計基準です。以下の型名と挙動は目標です。0.4.x の `Action`、`dispatch`、二つの Machine、および Observation Machine の非同期 `send` は現行の別契約として扱います。1.0 の公開面は実装・検証・レビューが完了するまで確定しません。
+この文書は Stable 1.0.0 から適用する統合契約です。対象は Runtime と Testing の公開ソースおよび文書化された挙動です。0.4.x の `Action`、`dispatch`、二つの Machine、および Observation Machine の非同期 `send` は旧版の別契約として扱います。公開面は [Stable 検証記録](stable-release-review.ja.md) に記載する最終候補との照合、必須検証、レビューおよび公開を条件として確定します。
 
 ## 01 Vision
 
@@ -46,7 +46,7 @@ Swift 6 の厳格コンパイル、最低と現行のツールチェーン、com
 
 0.x の API・挙動を維持する互換層、旧 Runtime の併存、移行ガイドを 1.0 の要件にしない。1.0 以降は文書化された Source と Behavior の互換性を維持する。ABI は保証に含めない。意図的な破壊的変更は Major の計画と移行設計を伴う。
 
-RC で凍結レビューする公開ライブラリは `StateObservationKit`（Runtime）と `StateObservationKitTesting`（Testing）。最低条件は Swift tools 6.2、macOS 14、iOS 17。ソース互換性の検査には、型・関連型・制約・既定引数・隔離と Sendable・OS 可用性・列挙ケース・準拠を含める。公開挙動は受付と状態確定、Effect と取消、Output と終了、Session と Binding、Trace、テストドライバの待機を対象とする。例えば `TestMachine.waitForEffects(until:)` の期限切れはテストドライバの待機を終え、Machine の Effect や Service は動作を続ける。公開面と文書化した挙動は最終候補 SHA と照合して確定する。手順と公開前の判定は [RC 検証記録](rc-release-review.ja.md) を参照。
+1.0 以降の互換性対象となる公開ライブラリは `StateObservationKit`（Runtime）と `StateObservationKitTesting`（Testing）。最低条件は Swift tools 6.2、macOS 14、iOS 17。ソース互換性の検査には、型・関連型・制約・既定引数・隔離と Sendable・OS 可用性・列挙ケース・準拠を含める。公開挙動は受付と状態確定、Effect と取消、Output と終了、Session と Binding、Trace、テストドライバの待機を対象とする。例えば `TestMachine.waitForEffects(until:)` の期限切れはテストドライバの待機を終え、Machine の Effect や Service は動作を続ける。公開面と文書化した挙動は最終候補 SHA と照合し、Stable 公開時点を互換性の起点とする。RC の照合手順は [RC 検証記録](rc-release-review.ja.md)、最終判定は [Stable 検証記録](stable-release-review.ja.md) を参照。最低 OS は deployment target であり、最低 OS の実機上での動作や実機性能をこの記録で保証しない。
 
 ## 10 Stable と判定記録
 
@@ -72,6 +72,9 @@ RC で凍結レビューする公開ライブラリは `StateObservationKit`（R
 
 RC はプレリリースであり、macOS と iOS Simulator のフレーム時間・ヒッチは両方とも **未計測（UNMEASURED）** と日英ノートへ明記する。描画予算合格・ヒッチ0件・実機性能や消費電力の保証を主張しない。macOS の結果を iOS Simulator の描画結果に代用しない。iOS Simulator の描画定量測定は従来の 12/25 決定どおり必須ではない。両環境の標準 Release テスト、実画面操作、CPU・保持量、他の性能予算、公開契約、導入体験、最終候補の必須 CI と独立レビュー、Go/No-Go と公開後利用確認を維持する。[#67](https://github.com/hiroakissh/StateObservationKit/issues/67) はこの期限変更を除く全条件の成立を確認する。
 
+### 2026-12-28 07:52 / 08:02 JST 決定（macOS 描画の操作経路）
+メンテナーは、XCTest の操作経路を通常の Mac UI 操作に変更し、ピクセル単位のスクロール指定をページ単位の実操作に変更することを承認した。これは従来の 520 px 移動と数値的に同一であることを意味しない。候補と純 SwiftUI 対照で同一の事前レビュー済み操作列（7方向グループ、各2回のページ操作で14回／実装）、可視範囲と中間・最終状態、22 秒の操作窓を確認する。ネイティブ実表示帰属、正の対照、固定実測リフレッシュ周期、3 対の比較、フレーム時間 p95／p99・ヒッチ件数／時間と事前予算の必須条件は変更しない。採点前に実操作パリティと計測手法の独立レビューを行い、欠測・未達のまま正式公開しない。結果と適用限界は [Stable 検証記録](stable-release-review.ja.md) に記録する。iOS Simulator の描画定量値は引き続き未計測扱いとする。
+
 ## 統合時の判断
 
 | 論点 | 統合判断とトレードオフ | 検証 |
@@ -83,4 +86,4 @@ RC はプレリリースであり、macOS と iOS Simulator のフレーム時�
 | SwiftUI の無効化範囲 | 単一 state で始め、計測で必要になった投影だけを選ぶ | #43、#46 |
 | 互換性 | 0.x の既存製品と次世代契約を分離し、1.0 で正式契約を開始する | #36、#47 |
 
-Foundation は契約と安全監査を扱う。この文書には計測結果もリリース判定も含めない。未確定の最低ツールチェーン、容量既定値、公開シグネチャ、性能閾値は子Issueの証拠を得て確定する。
+Foundation は契約と安全監査を扱った。歴史的な各段階の計測結果・リリース判定は個別の検証記録に残す。本契約の最低ツールチェーン、公開シグネチャ、文書化した挙動と性能評価の適用範囲は、子 Issue の検証証拠および [Stable 検証記録](stable-release-review.ja.md) に従う。将来の変更は上記互換性規則とレビュー手順を維持する。

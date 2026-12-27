@@ -1,6 +1,6 @@
 # StateObservationKit Roadmap 2026
 
-> The 2026 quarterly plan references 0.x API names. See the [1.0 contract](docs/v1/contract.ja.md) for the Alpha API.
+> The 2026 quarterly plan below is historical and references 0.x API names. See the [1.0 contract](docs/v1/contract.ja.md) for the 1.x API and documented behavior.
 
 [日本語](ROADMAP.ja.md) | [README](README.md) | [Architecture](docs/architecture.md)
 
@@ -8,7 +8,7 @@ This roadmap describes the intended direction of StateObservationKit through 202
 
 ## Path to 1.0.0
 
-The [integrated contract](docs/v1/contract.ja.md) and [tracking plan #35](https://github.com/hiroakissh/StateObservationKit/issues/35) govern 1.0. Foundation (#36–#37), Alpha (#38–#47), Beta, RC, and Stable each advance on review and validation evidence. Foundation may publish `0.4.1` if warranted. Candidate versions are `0.5.0-alpha.1` → `0.6.0-beta.1` → `1.0.0-rc.1` → `1.0.0`. Follow the contract for review, Go/No-Go, and the post-release retrospective. The quarterly plan below describes the 0.x background.
+The [integrated contract](docs/v1/contract.ja.md) and [tracking plan #35](https://github.com/hiroakissh/StateObservationKit/issues/35) govern 1.0. The published [0.4.1](https://github.com/hiroakissh/StateObservationKit/releases/tag/0.4.1), [0.5.0-alpha.1](https://github.com/hiroakissh/StateObservationKit/releases/tag/0.5.0-alpha.1), [0.6.0-beta.1](https://github.com/hiroakissh/StateObservationKit/releases/tag/0.6.0-beta.1), and [1.0.0-rc.1](https://github.com/hiroakissh/StateObservationKit/releases/tag/1.0.0-rc.1) precede Stable 1.0.0. See the [Stable validation record](docs/v1/stable-release-review.ja.md) for the final gate and publication procedure. Each stage advances on review and validation evidence; the quarterly plan below describes the 0.x background and is not a current API specification.
 
 ## Vision
 
@@ -39,7 +39,7 @@ Current State + Intent
       Next State
 ```
 
-In the current API, the concept of `Intent` is represented by `Action`.
+In the historical 0.x API, the concept of `Intent` was represented by `Action`. Use the 1.0 contract for the current API.
 
 ### 2. State transitions should be explicit
 
