@@ -2,37 +2,37 @@
 
 [English](README.md) | [Roadmap](ROADMAP.md) | [ロードマップ](ROADMAP.ja.md) | [Architecture](docs/architecture.md) | [アーキテクチャ](docs/architecture.ja.md) | [Release Workflow](docs/release_workflow.md) | [リリース運用](docs/release_workflow.ja.md)
 
-StateObservationKit は、SwiftUI 向けに型付きの状態遷移と副作用の受付を提供する Swift パッケージです。このブランチは `1.0.0-rc.1` プレリリースの準備用であり、正式安定版 1.0.0 ではありません。対象範囲と計測上の制約は [RC リリースノート](docs/releases/1.0.0-rc.1.md) と [互換性契約](docs/v1/contract.ja.md) を参照してください。
+StateObservationKit は、SwiftUI 向けに型付きの状態遷移と副作用の受付を提供する Swift パッケージです。1.0.0 の正式公開時から Runtime と Testing ライブラリのソースおよび文書化した挙動の互換性契約を開始します。対象範囲と計測上の制約は [1.0.0 リリースノート](docs/releases/1.0.0.md) と [互換性契約](docs/v1/contract.ja.md) を参照してください。
 
-## SwiftPM で RC を試す
+## SwiftPM で導入する
 
-公開済み安定版 0.4.1 の API は [0.4.1 の README](https://github.com/hiroakissh/StateObservationKit/blob/0.4.1/README.ja.md) を参照してください。[0.6.0-beta.1 リリース](https://github.com/hiroakissh/StateObservationKit/releases/tag/0.6.0-beta.1) は一つ前のプレリリースです。
+0.4.1 の API は [0.4.1 の README](https://github.com/hiroakissh/StateObservationKit/blob/0.4.1/README.ja.md) を参照してください。[1.0.0-rc.1 リリース](https://github.com/hiroakissh/StateObservationKit/releases/tag/1.0.0-rc.1) は一つ前のプレリリースです。
 
-以下のマニフェストの exact バージョンは、`1.0.0-rc.1` のタグと GitHub Release の公開後にのみ使用してください。公開前は依存指定の `exact:` を `revision:` に替えて、レビュー済みの公開候補コミット SHA を指定します。未公開のバージョンは解決できません。
+以下のマニフェストの exact バージョンは、`1.0.0` のタグと GitHub Release の公開後にのみ使用してください。公開前は依存指定の `exact:` を `revision:` に替えて、レビュー済みの公開候補コミット SHA を指定します。未公開のバージョンは解決できません。
 
-空のディレクトリで `swift package init --type library --name RCConsumer` を実行し、生成された `Package.swift` を次の内容に置き換えます。
+空のディレクトリで `swift package init --type library --name StableConsumer` を実行し、生成された `Package.swift` を次の内容に置き換えます。
 
 ```swift
 // swift-tools-version: 6.2
 import PackageDescription
 
 let package = Package(
-    name: "RCConsumer",
+    name: "StableConsumer",
     platforms: [.macOS(.v14)],
-    products: [.library(name: "RCConsumer", targets: ["RCConsumer"])],
+    products: [.library(name: "StableConsumer", targets: ["StableConsumer"])],
     dependencies: [
-        .package(url: "https://github.com/hiroakissh/StateObservationKit.git", exact: "1.0.0-rc.1")
+        .package(url: "https://github.com/hiroakissh/StateObservationKit.git", exact: "1.0.0")
     ],
     targets: [
-        .target(name: "RCConsumer", dependencies: [
+        .target(name: "StableConsumer", dependencies: [
             .product(name: "StateObservationKit", package: "StateObservationKit")
         ]),
-        .testTarget(name: "RCConsumerTests", dependencies: ["RCConsumer"])
+        .testTarget(name: "StableConsumerTests", dependencies: ["StableConsumer"])
     ]
 )
 ```
 
-下の Counter を `Sources/RCConsumer/RCConsumer.swift` に置き、`swift package resolve` と `swift build -c release` を実行します。
+下の Counter を `Sources/StableConsumer/StableConsumer.swift` に置き、`swift package resolve` と `swift build -c release` を実行します。
 
 ## 使い方
 
