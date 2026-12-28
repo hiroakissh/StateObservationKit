@@ -1,6 +1,6 @@
 # StateObservationKit Roadmap 2026
 
-> 2026年の四半期別計画には 0.x の API 名が含まれます。Alpha の現行 API は [1.0 統合契約](docs/v1/contract.ja.md) を参照してください。
+> 以下の2026年の四半期別計画は歴史的経緯であり、0.x の API 名が含まれます。1.x の API と文書化した挙動は [1.0 統合契約](docs/v1/contract.ja.md) を参照してください。
 
 [English](ROADMAP.md) | [README](README.ja.md) | [アーキテクチャ](docs/architecture.ja.md)
 
@@ -8,7 +8,7 @@
 
 ## 1.0.0 への計画
 
-[統合契約](docs/v1/contract.ja.md) と [GitHub の実行計画 #35](https://github.com/hiroakissh/StateObservationKit/issues/35) が 1.0 の基準です。Foundation (#36–#37)、Alpha (#38–#47)、Beta、RC、Stable の順に、検証結果とレビューで進行を判定します。Foundation は必要時のみ `0.4.1` を出します。版候補は `0.5.0-alpha.1` → `0.6.0-beta.1` → `1.0.0-rc.1` → `1.0.0` です。各段階のレビュー、Go/No-Go、公開後の振り返りは統合契約に従います。 以下の四半期別計画は 0.x の背景です。
+[統合契約](docs/v1/contract.ja.md) と [GitHub の実行計画 #35](https://github.com/hiroakissh/StateObservationKit/issues/35) が 1.0 の基準です。公開された [0.4.1](https://github.com/hiroakissh/StateObservationKit/releases/tag/0.4.1)、[0.5.0-alpha.1](https://github.com/hiroakissh/StateObservationKit/releases/tag/0.5.0-alpha.1)、[0.6.0-beta.1](https://github.com/hiroakissh/StateObservationKit/releases/tag/0.6.0-beta.1)、[1.0.0-rc.1](https://github.com/hiroakissh/StateObservationKit/releases/tag/1.0.0-rc.1) は Stable 1.0.0 に先行する版です。最終判定と公開手順は [Stable 検証記録](docs/v1/stable-release-review.ja.md) を参照してください。各段階は検証結果とレビューで進行を判定します。以下は 0.x の背景であり、現行 API の仕様ではありません。
 
 ## Vision
 
@@ -39,7 +39,7 @@ Current State + Intent
       Next State
 ```
 
-現在の API では、`Intent` という概念は `Action` として表現されています。
+旧 0.x の API では、`Intent` という概念は `Action` として表現されていました。現行 API は 1.0 統合契約を参照してください。
 
 ### 2. State transitions should be explicit
 

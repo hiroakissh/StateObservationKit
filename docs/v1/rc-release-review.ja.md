@@ -1,4 +1,16 @@
-# 1.0.0-rc.1 検証記録（草稿）
+# 1.0.0-rc.1 検証記録（公開前草稿・公開後追記）
+
+## 2026-12-28 03:54 JST 追記：RC の公開・導入確認完了
+
+[RC 1.0.0-rc.1](https://github.com/hiroakissh/StateObservationKit/releases/tag/1.0.0-rc.1) は 2026-12-28 03:50:02 JST、非 draft の prerelease（Latest ではない）として公開された。注釈付きタグの peel は main の `4c036a21f5fadc23480d5a986500a5ebf56951ca`、tree は `ef580f77a41eb845d7b6f728e187fb5d3ca79239`。実測対象 `bbcf34bb6e9b5ff791f092aa722bff2300c5cfe7` から最終候補への差分は Markdown 8 ファイルのみであり、異なる SHA を実測したとは扱わない。
+
+[#82](https://github.com/hiroakissh/StateObservationKit/pull/82) 最終 head `a6b38e3ac4bf09461d4ee7b9f846a1a63371c62a` の [CI](https://github.com/hiroakissh/StateObservationKit/actions/runs/52099379066)・[Format](https://github.com/hiroakissh/StateObservationKit/actions/runs/52099379071) と独立／Codex レビュー、develop 統合時の [CI](https://github.com/hiroakissh/StateObservationKit/actions/runs/52118388882)・[Format](https://github.com/hiroakissh/StateObservationKit/actions/runs/52118388847) が成功した。続く [#83](https://github.com/hiroakissh/StateObservationKit/pull/83) head `aad056a427af86ee1ede1953979ee6bdea864c16` の [CI](https://github.com/hiroakissh/StateObservationKit/actions/runs/52137026306)・[Format](https://github.com/hiroakissh/StateObservationKit/actions/runs/52137026307) は実行された ARM64 SwiftPM／Xcode／Example と結果確認を含め成功、独立・Codex レビューも完了、重大な未解決所見なし。develop から通常マージ後の main はレビュー済み head とファイル差分なし。[公開ワークフロー](https://github.com/hiroakissh/StateObservationKit/actions/runs/52155081231) と公開タグ・Release の実照合で公開を確認した。
+
+空の外部 SwiftPM 利用側から HTTPS・キャッシュ無しでタグ版を取得。Xcode 27.2 / Swift 6.4.2、Package.resolved の版・revision と checkout の tree が公開 RC と一致、Release build 8.86 秒、README Counter 1 件成功・0 失敗。[#67 の完了記録](https://github.com/hiroakissh/StateObservationKit/issues/67#issuecomment-8127894566) に証拠を残した。短時間の導入確認であり長期採用・互換性や実機性能の証明ではない。
+
+RC 公開時の macOS・iOS Simulator 描画は共に未計測（UNMEASURED）である。Mac 定量描画を Stable 必須とする期限変更の条件を維持したまま、[#68](https://github.com/hiroakissh/StateObservationKit/issues/68) の最終判定へ進む。以下は公開前当時の記録として保存する。
+
+## 公開前の記録（当時）
 
 **公開判定は保留。** Q4 Production Readiness の [#67](https://github.com/hiroakissh/StateObservationKit/issues/67)。基点は develop `5fa57a99010ca4f36040139549a7f89aad02b654`。公開済み Beta の `f58fc8176dd97f6ce0133f86fad643ce671fcbef` と同じツリー。最終 RC 候補 SHA は未確定。
 
